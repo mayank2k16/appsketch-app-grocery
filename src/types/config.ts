@@ -1,0 +1,119 @@
+/**
+ * Multi-tenant SaaS Storefront Configuration Schema
+ * This defines the structure for JSON-driven UI configuration
+ */
+
+export type ComponentType =
+  | 'container'
+  | 'text'
+  | 'image'
+  | 'button'
+  | 'product-grid'
+  | 'product-card'
+  | 'product-rail'
+  | 'banner'
+  | 'hero'
+  | 'hero-carousel'
+  | 'category-grid'
+  | 'navigation'
+  | 'cart'
+  | 'checkout-form'
+  | 'input'
+  | 'search-bar'
+  | 'filters'
+  | 'wishlist-grid'
+  | 'spacer'
+  | 'divider'
+  | 'skeleton';
+
+export type LayoutType = 'stack' | 'grid' | 'row' | 'column' | 'scroll';
+
+export type NavigationItem = {
+  id: string;
+  label: string;
+  route: string;
+  icon?: string;
+};
+
+export type ThemeConfig = {
+  colors: {
+    primary: string;
+    secondary: string;
+    background: string;
+    surface: string;
+    text: string;
+    textSecondary: string;
+    border: string;
+    error: string;
+    success: string;
+  };
+  fonts: {
+    heading: string;
+    body: string;
+  };
+  spacing: {
+    xs: number;
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+  };
+  borderRadius: {
+    sm: number;
+    md: number;
+    lg: number;
+  };
+};
+
+export type ComponentConfig = {
+  id: string;
+  type: ComponentType;
+  props?: Record<string, unknown>;
+  style?: Record<string, unknown>;
+  children?: ComponentConfig[];
+  conditions?: {
+    show?: Record<string, unknown>;
+  };
+};
+
+export type ScreenConfig = {
+  id: string;
+  route: string;
+  title?: string;
+  layout: LayoutType;
+  components: ComponentConfig[];
+  navigation?: {
+    showHeader?: boolean;
+    showBackButton?: boolean;
+  };
+};
+
+export type NavigationConfig = {
+  type: 'tabs' | 'stack' | 'drawer';
+  items: NavigationItem[];
+  style?: Record<string, unknown>;
+};
+
+export type TenantConfig = {
+  id: string;
+  name: string;
+  slug: string;
+  version: string;
+  theme: ThemeConfig;
+  navigation: NavigationConfig;
+  screens: ScreenConfig[];
+  metadata?: {
+    logo?: string;
+    favicon?: string;
+    description?: string;
+  };
+};
+
+export type TenantInfo = {
+  id: string;
+  name: string;
+  slug: string;
+  configUrl?: string;
+  apiUrl?: string;
+  isActive: boolean;
+};

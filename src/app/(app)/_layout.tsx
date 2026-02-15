@@ -9,10 +9,12 @@ import {
   Style as StyleIcon,
 } from '@/components/ui/icons';
 import { useAuth, useIsFirstTime } from '@/lib';
+import { useTenant } from '@/lib/tenant';
 
 export default function TabLayout() {
   const status = useAuth.use.status();
   const [isFirstTime] = useIsFirstTime();
+  const { currentTenant } = useTenant();
   const hideSplash = useCallback(async () => {
     await SplashScreen.hideAsync();
   }, []);
@@ -23,6 +25,12 @@ export default function TabLayout() {
       }, 1000);
     }
   }, [hideSplash, status]);
+
+  // Redirect to tenant selector if no tenant is selected (e-commerce mode)
+  // This ensures the storefront is the default experience
+  if (!currentTenant) {
+    return <Redirect href="/tenant-selector" />;
+  }
 
   if (isFirstTime) {
     return <Redirect href="/onboarding" />;
