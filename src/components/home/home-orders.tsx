@@ -1,45 +1,70 @@
-import { useRouter } from 'expo-router';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
-
+import { View, Pressable } from 'react-native';
 import { Text } from '@/components/ui';
-import type { OrderStatusCounts } from '@/api/home';
 
-type HomeOrdersProps = {
-  counts: OrderStatusCounts | undefined;
+type AboutBrandProps = {
   primaryColor?: string;
 };
 
-const TABS = [
-  { key: 'toPay' as const, label: 'To Pay' },
-  { key: 'toReceive' as const, label: 'To Receive', showDot: true },
-  { key: 'toReview' as const, label: 'To Review' },
-] as const;
-
-export function HomeOrders({ counts, primaryColor = '#2563EB' }: HomeOrdersProps) {
-  const router = useRouter();
-
+export function HomeOrders({ primaryColor = '#111827' }: AboutBrandProps) {
   return (
-    <View className="mb-4">
-      <Text className="text-lg font-semibold text-gray-900 px-4 mb-3">My Orders</Text>
-      <View className="flex-row px-4 gap-2">
-        {TABS.map(({ key, label, showDot }) => {
-          const count = counts?.[key] ?? 0;
-          const hasDot = showDot && count > 0;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => router.push('/storefront/cart' as never)}
-              className="flex-row items-center rounded-full border border-gray-200 px-4 py-2"
-            >
-              {hasDot && (
-                <View className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-              )}
-              <Text className="text-gray-700 font-medium">{label}</Text>
-            </Pressable>
-          );
-        })}
+    <View className="px-6 py-10 bg-white">
+      
+      {/* Section Label */}
+      <Text className="text-xs tracking-[3px] text-gray-500 uppercase mb-3">
+        Our Story
+      </Text>
+
+      {/* Headline */}
+      <Text className="text-3xl font-bold text-gray-900 leading-snug mb-4">
+        Redefining Modern Elegance
+      </Text>
+
+      {/* Description */}
+      <Text className="text-base text-gray-600 leading-relaxed mb-6">
+        We craft timeless silhouettes with a contemporary edge — blending
+        precision tailoring, luxurious fabrics, and effortless sophistication.
+        Every collection reflects confidence, minimalism, and elevated
+        everyday wear designed for those who move with purpose.
+      </Text>
+
+      {/* Divider */}
+      <View className="h-px bg-gray-200 mb-6" />
+
+      {/* Highlights Row */}
+      <View className="flex-row justify-between mb-8">
+        <View>
+          <Text className="text-xl font-semibold text-gray-900">2018</Text>
+          <Text className="text-xs text-gray-500 tracking-wider uppercase">
+            Founded
+          </Text>
+        </View>
+
+        <View>
+          <Text className="text-xl font-semibold text-gray-900">15+</Text>
+          <Text className="text-xs text-gray-500 tracking-wider uppercase">
+            Collections
+          </Text>
+        </View>
+
+        <View>
+          <Text className="text-xl font-semibold text-gray-900">Worldwide</Text>
+          <Text className="text-xs text-gray-500 tracking-wider uppercase">
+            Shipping
+          </Text>
+        </View>
       </View>
+
+      {/* CTA */}
+      <Pressable
+        className="rounded-full py-3 items-center"
+        style={{ backgroundColor: primaryColor }}
+      >
+        <Text className="text-white font-semibold tracking-wide">
+          Explore Collection
+        </Text>
+      </Pressable>
+
     </View>
   );
 }

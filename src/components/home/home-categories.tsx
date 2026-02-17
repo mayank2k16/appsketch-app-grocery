@@ -46,18 +46,18 @@ export function HomeCategories({
           >
             <View className="flex-row rounded-xl overflow-hidden bg-gray-100" style={{ height: 80 }}>
               <Image
-                source={{ uri: cat.previewImageUrls[0] }}
+                source={{ uri: cat.image }}
                 style={{ width: 70, height: 80 }}
                 contentFit="cover"
               />
               <Image
-                source={{ uri: cat.previewImageUrls[1] }}
+                source={{ uri: cat.image }}
                 style={{ width: 70, height: 80 }}
                 contentFit="cover"
               />
             </View>
             <Text className="text-gray-900 font-medium mt-2">{cat.name}</Text>
-            <Text className="text-gray-500 text-sm">{cat.itemCount} items</Text>
+            <Text className="text-gray-500 text-sm">{5} items</Text>
           </Pressable>
         ))}
       </ScrollView>

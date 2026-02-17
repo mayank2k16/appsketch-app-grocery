@@ -5,27 +5,30 @@
  */
 
 import { client } from '../common/client';
-import type {
-  UserProfile,
-  Announcement,
-  RecentlyViewedItem,
-  OrderStatusCounts,
-  Story,
-  Product,
-  Category,
-} from './types';
 import {
-  mockUserProfile,
   mockAnnouncement,
-  mockRecentlyViewed,
-  mockOrderCounts,
-  mockStories,
-  mockNewItems,
-  mockMostPopular,
   mockCategories,
+  mockMostPopular,
+  mockNewItems,
+  mockOrderCounts,
+  mockRecentlyViewed,
+  mockStories,
+  mockUserProfile,
 } from './mock-data';
+import type {
+  Announcement,
+  Catalog,
+  CategoriesApiResponse,
+  CatalogApiResponse,
+  Category,
+  OrderStatusCounts,
+  Product,
+  RecentlyViewedItem,
+  Story,
+  UserProfile,
+} from './types';
 
-const USE_MOCK = true; // Toggle to use real API when backend is ready
+const USE_MOCK = false;
 
 function delay<T>(ms: number, value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
@@ -71,12 +74,40 @@ export async function fetchStories(): Promise<Story[]> {
   return data ?? [];
 }
 
-export async function fetchNewItems(): Promise<Product[]> {
+export async function fetchNewItems(): Promise<Catalog[]> {
   if (USE_MOCK) {
     return delay(300, mockNewItems);
   }
-  const { data } = await client.get<{ items: Product[] }>('/products/new');
-  return data.items ?? [];
+  // const { data } = await client.get<{ CatalogApiResponse: Catalog[] }>(
+  //   'api/shop/featured_categories/?tenant_id=8179'
+  // );
+  const response = await client.get<{
+    data: {
+      featured_categories: {
+        name: string;
+        currency: { code: string; symbol: string };
+        products: any[];
+      }[];
+    };
+  }>('api/shop/featured_categories/?tenant_id=8389');
+
+  return response.data?.data?.featured_categories ?? [];
+
+  // Flatten all products from all featured categories
+  // const products = featured.flatMap((category) =>
+  //   category.products.map((p) => ({
+  //     id: String(p.id),
+  //     imageUrl: p.image_url,
+  //     title: p.name,
+  //     price: parseFloat(p.price),
+  //     originalPrice: parseFloat(p.mrp),
+  //     a: category.name,
+  //     likesCount: 0,
+  //     statusTag: p.discount_percent > 0 ? 'Sale' : undefined,
+  //   }))
+  // );
+
+  // return products;
 }
 
 export async function fetchMostPopular(): Promise<Product[]> {
@@ -91,6 +122,19 @@ export async function fetchCategories(): Promise<Category[]> {
   if (USE_MOCK) {
     return delay(300, mockCategories);
   }
-  const { data } = await client.get<Category[]>('/categories');
-  return data ?? [];
+
+  const { data } =
+    await client.get<CategoriesApiResponse>('api/shop/category/');
+
+  return Array.isArray(data?.data) ? data.data : [];
+}
+
+export async function fetchCatalog(): Promise<Catalog[]> {
+  if (USE_MOCK) {
+    return delay(300, mockCategories);
+  }
+  const { data } = await client.get<CatalogApiResponse>(
+    'api/shop/featured_categories/?tenant_id=8341'
+  );
+  return Array.isArray(data?.data) ? data.data : [];
 }
