@@ -14,6 +14,7 @@ import type {
   Story,
   Product,
   Category,
+  Catalog
 } from './types';
 import {
   fetchUserProfile,
@@ -24,6 +25,7 @@ import {
   fetchNewItems,
   fetchMostPopular,
   fetchCategories,
+  fetchCatalog,
 } from './client';
 
 export const homeKeys = {
@@ -36,6 +38,7 @@ export const homeKeys = {
   newItems: () => [...homeKeys.all, 'new-items'] as const,
   mostPopular: () => [...homeKeys.all, 'most-popular'] as const,
   categories: () => [...homeKeys.all, 'categories'] as const,
+  catalog: () => [...homeKeys.all, 'catalog'] as const,
 };
 
 export function useUserProfile() {
@@ -102,6 +105,14 @@ export function useCategories() {
   });
 }
 
+export function useCatalog() {
+  return useQuery<Catalog[], AxiosError>({
+    queryKey: homeKeys.catalog(),
+    queryFn: fetchCatalog,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
 /**
  * Combined hook for home screen. Fetches all sections in parallel.
  */
@@ -114,6 +125,7 @@ export function useHomePage() {
   const newItems = useNewItems();
   const mostPopular = useMostPopular();
   const categories = useCategories();
+  const catalog = useCatalog();
 
   const isLoading =
     user.isLoading ||
@@ -123,7 +135,8 @@ export function useHomePage() {
     stories.isLoading ||
     newItems.isLoading ||
     mostPopular.isLoading ||
-    categories.isLoading;
+    categories.isLoading ||
+    catalog.isLoading;
 
   const isError =
     user.isError ||
@@ -133,7 +146,8 @@ export function useHomePage() {
     stories.isError ||
     newItems.isError ||
     mostPopular.isError ||
-    categories.isError;
+    categories.isError ||
+    catalog.isError;
 
   return {
     user,
@@ -144,6 +158,7 @@ export function useHomePage() {
     newItems,
     mostPopular,
     categories,
+    catalog,
     isLoading,
     isError,
   };

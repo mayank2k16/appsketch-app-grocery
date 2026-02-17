@@ -12,7 +12,9 @@ type HomeRecentlyViewedProps = {
 export function HomeRecentlyViewed({ items }: HomeRecentlyViewedProps) {
   const router = useRouter();
 
-  if (!items?.length) return null;
+  if (!Array.isArray(items) || items.length === 0) {
+    return null;
+  }
 
   return (
     <View className="mb-4">
