@@ -138,8 +138,9 @@ export function ContinueAuthForm() {
       const payload = authState.email
         ? { otp, email: authState.email }
         : { otp, phone: authState.phone };
-      const tokens = await verifyOtp(payload);
-      signInAfterVerify(tokens);
+      const data = await verifyOtp(payload);
+
+      signInAfterVerify(data);
       showMessage({
         message: "You're in! Welcome.",
         type: 'success',

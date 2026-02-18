@@ -25,6 +25,12 @@ export type VerifyOtpRequest = {
 };
 
 export type VerifyOtpResponse = {
-  access: string;
-  refresh: string;
+  token: {
+    access: string;
+    refresh: string;
+  };
+  user: any;
+  operational: boolean;
+  delivery_charge: number;
+  default_delivery_charge: number;
 };
