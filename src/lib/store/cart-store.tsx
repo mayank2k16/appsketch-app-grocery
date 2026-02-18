@@ -1,65 +1,91 @@
 import { create } from 'zustand';
+import axios from 'axios';
+import { useAuth } from '@/lib/auth';
+import { client, authenticatedClient } from '@/api/common/client';
+import { showMessage } from 'react-native-flash-message';
 
-export type CartItem = {
-  id: string;
-  title: string;
-  price: number;
-  image?: string;
+
+type CartItem = {
+  id: number;
+  product_name: string;
   quantity: number;
+  original_price: number;
+  final_price: number;
+  photo: string;
+  quantity_remaining: number;
 };
 
-type CartStore = {
+type CartState = {
   items: CartItem[];
-  addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => void;
-  removeFromCart: (itemId: string) => void;
-  updateQuantity: (itemId: string, quantity: number) => void;
-  clearCart: () => void;
-  getTotal: () => number;
-  getItemCount: () => number;
+  totalPrice: number;
+  totalItems: number;
+  isLoading: boolean;
+  addToCart: (productId: number) => Promise<void>;
+  setCartFromResponse: (cart: any) => void;
 };
 
-export const useCart = create<CartStore>((set, get) => ({
+export const useCart = create<CartState>((set, get) => ({
   items: [],
-  addToCart: (item) => {
-    const existingItem = get().items.find((i) => i.id === item.id);
-    if (existingItem) {
-      set((state) => ({
-        items: state.items.map((i) =>
-          i.id === item.id
-            ? { ...i, quantity: i.quantity + (item.quantity || 1) }
-            : i
-        ),
-      }));
-    } else {
-      set((state) => ({
-        items: [...state.items, { ...item, quantity: item.quantity || 1 }],
-      }));
+  totalPrice: 0,
+  totalItems: 0,
+  isLoading: false,
+
+  setCartFromResponse: (cartResponse) => {
+    const cartItems = cartResponse?.cartitem ?? [];
+
+    set({
+      items: cartItems,
+      totalItems: cartResponse?.final_item ?? 0,
+      totalPrice: cartResponse?.final_price ?? 0,
+    });
+  },
+
+  addToCart: async (productId: number) => {
+    try {
+      set({ isLoading: true });
+  
+      const response = await authenticatedClient.post('api/shop/add_to_cart/', {
+        items: [
+          {
+            product: productId,
+            quantity: 1,
+          },
+        ],
+      });
+
+      console.log(response.data)
+
+      if (response?.data?.add_to_cart?.status === 201) {
+        // update cart state
+        console.log(response.data.add_to_cart.message)
+        showMessage({
+          message: response.data.add_to_cart.message || "Item added to cart!",
+          type: 'success',
+        });
+        set((state) => ({
+          cartItems: response.data.get_cart.cartitem,
+          isLoading: false,
+        }));
+  
+        return {
+          success: true,
+          message: response.data.add_to_cart.message || "Item added to cart!",
+        };
+      }
+  
+      set({ isLoading: false });
+  
+      return {
+        success: false,
+        message: "Something went wrong.",
+      };
+    } catch (error) {
+      set({ isLoading: false });
+  
+      return {
+        success: false,
+        message: "Failed to add item. Please try again.",
+      };
     }
-  },
-  removeFromCart: (itemId) => {
-    set((state) => ({
-      items: state.items.filter((i) => i.id !== itemId),
-    }));
-  },
-  updateQuantity: (itemId, quantity) => {
-    if (quantity <= 0) {
-      get().removeFromCart(itemId);
-      return;
-    }
-    set((state) => ({
-      items: state.items.map((i) => (i.id === itemId ? { ...i, quantity } : i)),
-    }));
-  },
-  clearCart: () => {
-    set({ items: [] });
-  },
-  getTotal: () => {
-    return get().items.reduce(
-      (total, item) => total + item.price * item.quantity,
-      0
-    );
-  },
-  getItemCount: () => {
-    return get().items.reduce((count, item) => count + item.quantity, 0);
   },
 }));

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 
 import { Button, Text, View } from '@/components/ui';
 import { ConfigRenderer } from '@/lib/config-renderer/renderer';
-import { useCart } from '@/lib/store/cart-store';
+import { useCart as useCart } from '@/lib/store/cart-store';
 import { useTenant } from '@/lib/tenant';
 
 export default function CartScreen() {

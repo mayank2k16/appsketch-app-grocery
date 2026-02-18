@@ -47,6 +47,9 @@ export async function verifyOtp(
   return data;
 }
 
-export function signInAfterVerify(tokens: VerifyOtpResponse): void {
-  signIn({ access: tokens.access, refresh: tokens.refresh });
+export function signInAfterVerify(response: VerifyOtpResponse): void {
+  signIn({
+    access: response.token.access,
+    refresh: response.token.refresh,
+  });
 }

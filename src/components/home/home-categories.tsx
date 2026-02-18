@@ -16,7 +16,7 @@ export function HomeCategories({
   primaryColor = '#2563EB',
 }: HomeCategoriesProps) {
   const router = useRouter();
-
+  console.log(categories)
   if (!categories?.length) return null;
 
   return (
