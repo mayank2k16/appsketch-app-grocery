@@ -25,41 +25,37 @@ export default function CategoriesScreen() {
   // Fetch Products
   const fetchProducts = async (pageNumber = 1) => {
     if (loading || !hasMore) return;
-
+  
     try {
       setLoading(true);
-
+  
       const payload = {
         page: pageNumber,
         subCategoryName: categoryName,
         subCategoryId: Number(categoryId),
       };
-      
-      const res = await authenticatedClient.get(
+  
+      const res = await authenticatedClient.post(
         'api/shop/products/Pagination/',
-        {
-          params: {
-            data: JSON.stringify(payload),
-          },
-        }
+        payload
       );
-
-      const newData = res?.data?.data || [];
-
-      if (newData.length === 0) {
+  
+      // Example handling
+      const responseData = res.data?.data || [];
+  
+      if (responseData.length === 0) {
         setHasMore(false);
+      } else {
+        setProducts(prev => [...prev, ...responseData]);
       }
-
-      setProducts((prev) =>
-        pageNumber === 1 ? newData : [...prev, ...newData]
-      );
-      setPage(pageNumber);
-    } catch (err) {
-      console.log('Category fetch error', err);
+  
+    } catch (error) {
+      console.error("Pagination error:", error);
     } finally {
       setLoading(false);
     }
   };
+  
 
   React.useEffect(() => {
     fetchProducts(1);

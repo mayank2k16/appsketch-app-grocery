@@ -15,13 +15,17 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/ui';
+import { HomeHeader } from '@/components/home/home-header';
 import { useCart } from '@/lib/store/cart-store';
+import { useTenant } from '@/lib/tenant';
 import { showMessage } from 'react-native-flash-message';
 
 const { width } = Dimensions.get('window');
 
 export default function CartScreen() {
   const router = useRouter();
+  const { tenantConfig } = useTenant();
+  const primaryColor = tenantConfig?.theme?.colors?.primary ?? '#111';
 
   // select values from cart store
   const {
@@ -113,25 +117,11 @@ export default function CartScreen() {
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
-          <Ionicons name="chevron-back" size={24} color="#111" />
-        </Pressable>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={styles.headerTitle}>Cart</Text>
-
-          {/* cart badge */}
-          <View style={styles.cartBadge}>
-            <Text style={styles.cartBadgeText}>{totalItems ?? 0}</Text>
-          </View>
-        </View>
-
-        <Pressable style={styles.menuBtn} hitSlop={8}>
-          <Ionicons name="ellipsis-vertical" size={20} color="#111" />
-        </Pressable>
-      </View>
+      <HomeHeader
+        primaryColor={primaryColor}
+        showBackButton
+        onBackPress={() => router.back()}
+      />
 
       {!hasItems ? (
         <View style={styles.emptyContainer}>

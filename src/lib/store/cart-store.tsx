@@ -82,7 +82,11 @@ export const useCart = create<CartState>((set, get) => ({
       const cart = response?.data?.get_cart;
 
       if (cart) {
-        const items = cart.cartitem ?? [];
+        const rawItems = cart.cartitem ?? [];
+        const items = rawItems.map((it: Record<string, unknown>) => ({
+          ...it,
+          id: (it.id as number) ?? (it.product as number),
+        })) as CartItem[];
         const shipping = cart.shipping_amount ?? 0;
         const discount = cart.discount_amount ?? 0;
 
@@ -120,7 +124,11 @@ export const useCart = create<CartState>((set, get) => ({
 
       if (data?.add_to_cart?.status === 201) {
         const cart = data.get_cart;
-        const items = cart.cartitem ?? [];
+        const rawItems = cart.cartitem ?? [];
+        const items = rawItems.map((it: Record<string, unknown>) => ({
+          ...it,
+          id: (it.id as number) ?? (it.product as number),
+        })) as CartItem[];
         const shipping = cart.shipping_amount ?? 0;
         const discount = cart.discount_amount ?? 0;
 
@@ -184,7 +192,11 @@ export const useCart = create<CartState>((set, get) => ({
 
       if (data?.add_to_cart?.status === 201) {
         const cart = data.get_cart;
-        const items = cart.cartitem ?? [];
+        const rawItems = cart.cartitem ?? [];
+        const items = rawItems.map((it: Record<string, unknown>) => ({
+          ...it,
+          id: (it.id as number) ?? (it.product as number),
+        })) as CartItem[];
         const shipping = cart.shipping_amount ?? 0;
         const discount = cart.discount_amount ?? 0;
 

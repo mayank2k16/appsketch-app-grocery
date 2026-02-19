@@ -19,15 +19,19 @@ import {client, authenticatedClient } from '@/api/common/client'
 const { width } = Dimensions.get('window');
 
 type Props = {
-  user: any;
+  user?: any;
   primaryColor?: string;
   onMenuPress?: () => void;
+  showBackButton?: boolean;
+  onBackPress?: () => void;
 };
 
 export function HomeHeader({
   user,
   primaryColor = '#111',
   onMenuPress,
+  showBackButton = false,
+  onBackPress,
 }: Props) {
   const router = useRouter();
   const { totalItems } = useCart();
@@ -87,7 +91,7 @@ export function HomeHeader({
   };
 
   return (
-    <View style={{ backgroundColor: '#fff', zIndex: 100 }}>
+    <View style={{ backgroundColor: '#fff', zIndex: 100, position: 'relative' }}>
       {/* ===== TOP ROW ===== */}
       <View
         style={{
@@ -99,23 +103,29 @@ export function HomeHeader({
           paddingBottom: 12,
         }}
       >
-        {/* LEFT LOGO */}
+        {/* LEFT: Back button or Logo */}
         {!searchOpen && (
-          <Pressable onPress={() => router.push('/storefront')}>
-            <View
-              style={{
-                backgroundColor: 'white',
-                paddingHorizontal: 1,
-                paddingVertical: 1,
-                borderRadius: 2,
-              }}
-            >
-              <Image
-                source={{ uri: 'https://appsketch-prod-1.s3.amazonaws.com/phurti-cloudfront/website_images/Screenshot_2025-11-20_at_12.06.57_AM_V2hcfON.png' }}
-                style={{ width: 90, height: 24 }}
-                contentFit="contain"
-              />
-            </View>
+          <Pressable
+            onPress={showBackButton ? onBackPress : () => router.push('/storefront')}
+          >
+{showBackButton ? (
+                <Ionicons name="chevron-back" size={24} color="#111" />
+              ) : (
+                <View
+                  style={{
+                    backgroundColor: 'white',
+                    paddingHorizontal: 1,
+                    paddingVertical: 1,
+                    borderRadius: 2,
+                  }}
+                >
+                  <Image
+                    source={{ uri: 'https://appsketch-prod-1.s3.amazonaws.com/phurti-cloudfront/website_images/Screenshot_2025-11-20_at_12.06.57_AM_V2hcfON.png' }}
+                    style={{ width: 90, height: 24 }}
+                    contentFit="contain"
+                  />
+                </View>
+              )}
           </Pressable>
         )}
 
@@ -198,14 +208,24 @@ export function HomeHeader({
         )}
       </View>
 
-      {/* ===== SEARCH RESULTS DROPDOWN ===== */}
+      {/* ===== SEARCH RESULTS DROPDOWN (overlay) ===== */}
       {searchOpen && search.length > 0 && (
         <View
           style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            right: 0,
             backgroundColor: '#fff',
             maxHeight: 300,
             borderTopWidth: 1,
             borderColor: '#E5E7EB',
+            zIndex: 1000,
+            elevation: 10,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.15,
+            shadowRadius: 4,
           }}
         >
           {loading ? (
