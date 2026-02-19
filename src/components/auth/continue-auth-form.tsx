@@ -22,7 +22,7 @@ import { FocusAwareStatusBar } from '@/components/ui';
 
 const { width, height } = Dimensions.get('window');
 
-const BRAND_NAME    = 'FANCY';
+const BRAND_NAME  = 'Flamingo';
 const BRAND_TAGLINE = 'Best Fashion Shopping App';
 
 const HERO_IMAGES = [
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   brandName: {
-    fontSize: 64,
+    fontSize: 54,
     fontWeight: '900',
     color: '#fff',
     letterSpacing: 8,
