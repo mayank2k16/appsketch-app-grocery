@@ -19,6 +19,7 @@ import { HomeHeader } from '@/components/home/home-header';
 import { useCart } from '@/lib/store/cart-store';
 import { useTenant } from '@/lib/tenant';
 import { showMessage } from 'react-native-flash-message';
+import {authenticatedClient } from '@/api/common/client'
 
 const { width } = Dimensions.get('window');
 
@@ -37,6 +38,7 @@ export default function CartScreen() {
     addToCart,
     loadingProductId = null,
     address,
+    cartId,
     paymentMethod,
     setAddress,
     setPaymentMethod,
@@ -44,6 +46,8 @@ export default function CartScreen() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [promoCode, setPromoCode] = useState('');
+  const [placingOrder, setPlacingOrder] = useState(false);
+
 
   const [isAddressOpen, setIsAddressOpen] = useState(false);
 
@@ -72,6 +76,69 @@ export default function CartScreen() {
       setIsLoading(false);
     }
   };
+
+  const handlePlaceOrder = async () => {
+    if (!cartItems || cartItems.length === 0) {
+      showMessage({ message: 'Cart is empty', type: 'warning' });
+      return;
+    }
+  
+    if (!address) {
+      showMessage({ message: 'Please add delivery address', type: 'warning' });
+      return;
+    }
+  
+    if (!paymentMethod) {
+      showMessage({ message: 'Please select payment method', type: 'warning' });
+      return;
+    }
+  
+    try {
+      setPlacingOrder(true);
+  
+      // Build order list dynamically
+      const order_list = cartItems.map((item: any) => ({
+        product: item?.id ?? item?.product,
+        quantity: Number(item?.quantity ?? 1),
+      }));
+  
+      const payload = {
+        address: `${address.line1}, ${address.city}, ${address.state}, ${address.pincode}`,
+        order_list,
+        mode_of_payment:
+          paymentMethod === 'CASH'
+            ? 'cash_on_delivery'
+            : 'online_payment',
+        shipping_country: 'India',
+        shipping_state: address.state,
+        shipping_zipcode: address.pincode,
+      };
+  
+      await authenticatedClient.post(
+        `api/payments/checkout/${cartId}/EXPRESS_DELIVERY/`,
+        payload
+      );
+  
+      showMessage({ message: 'Order placed successfully!', type: 'success' });
+  
+      // Optional: refresh cart
+      await fetchCart?.();
+  
+      // Redirect to orders screen
+      router.replace('/storefront/myorders');
+  
+    } catch (error: any) {
+      console.log('checkout error', error?.response?.data || error);
+      showMessage({
+        message: 'Failed to place order',
+        description: error?.response?.data?.message || 'Please try again',
+        type: 'danger',
+      });
+    } finally {
+      setPlacingOrder(false);
+    }
+  };
+  
 
   // handle quantity changes: call store addToCart with new quantity
   const handleQuantityChange = async (productId: number, currentQuantity: number, delta: number) => {
@@ -422,12 +489,17 @@ export default function CartScreen() {
           <View style={styles.bottomBar}>
             <View style={styles.bottomBarBg} />
             <View style={styles.bottomContent}>
-              <Pressable
-                style={styles.checkoutBtn}
-                onPress={() => router.push('/storefront/checkout')}
-              >
+            <Pressable
+              style={[styles.checkoutBtn, placingOrder && { opacity: 0.7 }]}
+              onPress={handlePlaceOrder}
+              disabled={placingOrder}
+            >
+              {placingOrder ? (
+                <ActivityIndicator color="#FFF" />
+              ) : (
                 <Text style={styles.checkoutBtnText}>Place Order</Text>
-              </Pressable>
+              )}
+            </Pressable>
             </View>
           </View>
         </>

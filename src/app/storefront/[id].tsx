@@ -120,7 +120,7 @@ export default function ProductDetailScreen() {
 
   const fetchProduct = async () => {
     try {
-      console.log(id)
+      // console.log(id)
       const res = await authenticatedClient.get(`api/shop/get_product/${id}/`);
       const data: Product = res.data.data;
       setProduct(data);

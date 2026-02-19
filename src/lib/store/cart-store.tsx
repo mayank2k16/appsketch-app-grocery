@@ -29,6 +29,7 @@ type CartState = {
     pincode: string;
   } | null;
   paymentMethod: 'CASH' | 'ONLINE';
+  cartId: null;
   setAddress: (data: CartState['address']) => void;
   setPaymentMethod: (method: 'CASH' | 'ONLINE') => void;
 
@@ -66,7 +67,7 @@ export const useCart = create<CartState>((set, get) => ({
   shippingAmount: 0,
   discountAmount: 0,
   loadingProductId: null,
-
+  cartId: null,
   address: null,
   paymentMethod: 'CASH',
 
@@ -78,6 +79,7 @@ export const useCart = create<CartState>((set, get) => ({
   fetchCart: async () => {
     try {
       const response = await authenticatedClient.get('api/shop/get_cart/');
+      
       const cart =
         response?.data?.get_cart ??
         response?.data;
@@ -91,13 +93,14 @@ export const useCart = create<CartState>((set, get) => ({
         })) as CartItem[];
         const shipping = cart.shipping_amount ?? 0;
         const discount = cart.discount_amount ?? 0;
-
+        const cartId = cart.id ?? null
         const totals = calculateCartTotals(items, shipping, discount);
 
         set({
           cartItems: items,
           shippingAmount: shipping,
           discountAmount: discount,
+          cartId: cartId,
           ...totals,
         });
       }

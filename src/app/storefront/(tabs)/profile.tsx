@@ -345,7 +345,7 @@ export default function ProfileScreen() {
             icon="📦"
             label="My Orders"
             iconBg="#E8F8EE"
-            onPress={() => router.push('/orders' as never)}
+            onPress={() => router.push('/storefront/myorders' as never)}
           />
           <View style={styles.divider} />
 

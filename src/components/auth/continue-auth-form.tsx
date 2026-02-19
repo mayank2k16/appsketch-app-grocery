@@ -26,7 +26,7 @@ import { ControlledInput } from '@/components/ui/input';
 const { width, height } = Dimensions.get('window');
 
 // ─── Brand config ─────────────────────────────────────────────────────────────
-const BRAND_NAME    = 'FANCY';
+const BRAND_NAME    = 'FLAMINGO';
 const BRAND_TAGLINE = 'Best Fashion Shopping App';
 
 // Hero images — cycles through for a living background
@@ -120,14 +120,8 @@ function AnimatedHero({ children }: { children: React.ReactNode }) {
         ]}
         resizeMode="cover"
       />
-      {/* Soft multi-layer vignette — no hard edge */}
-      <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.08)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.85, backgroundColor: 'rgba(0,0,0,0.10)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.70, backgroundColor: 'rgba(0,0,0,0.13)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.55, backgroundColor: 'rgba(0,0,0,0.15)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.42, backgroundColor: 'rgba(0,0,0,0.18)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.30, backgroundColor: 'rgba(0,0,0,0.20)' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.18, backgroundColor: 'rgba(0,0,0,0.22)' }} />
+      {/* Single very subtle full-screen dark tint for text legibility */}
+      <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.18)' }} />
       {children}
     </View>
   );
@@ -420,7 +414,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   brandName: {
-    fontSize: 64,
+    fontSize: 50,
     fontWeight: '900',
     color: '#fff',
     letterSpacing: 8,
