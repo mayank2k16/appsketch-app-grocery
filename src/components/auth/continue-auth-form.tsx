@@ -1,10 +1,8 @@
 import { useRouter } from 'expo-router';
 import * as React from 'react';
-import { useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   View,
   Text,
   TouchableOpacity,
@@ -12,140 +10,170 @@ import {
   Dimensions,
   Animated,
   Easing,
-  ImageBackground,
   StatusBar,
   TextInput,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { showMessage } from 'react-native-flash-message';
 import { continueAuth, signInAfterVerify, verifyOtp } from '@/api/auth';
 import type { AuthNextStep, ContinueAuthResponse } from '@/api/auth/types';
 import { FocusAwareStatusBar } from '@/components/ui';
-import { ControlledInput } from '@/components/ui/input';
 
 const { width, height } = Dimensions.get('window');
 
-// ─── Brand config ─────────────────────────────────────────────────────────────
-const BRAND_NAME    = 'FLAMINGO';
+const BRAND_NAME    = 'FANCY';
 const BRAND_TAGLINE = 'Best Fashion Shopping App';
 
-// Hero images — cycles through for a living background
 const HERO_IMAGES = [
   'https://femina.wwmindia.com/content/2020/apr/fashionsilde-011588243743.jpg',
   'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
   'https://www.fashiongonerogue.com/wp-content/uploads/2022/01/Imaan-Hammam-Black-Model-fashionstock.jpg',
 ];
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-type ContactForm = { contact: string };
-type NameForm    = { name: string };
-type OtpForm     = { otp: string };
-type Step        = 'contact' | 'name' | 'otp';
+type Step = 'contact' | 'name' | 'otp';
 
-// ─── Slow Ken Burns animated background ──────────────────────────────────────
+// ─── Flicker-free Ken Burns background ───────────────────────────────────────
+// Key insight: never call setValue() while an animation is running.
+// Instead keep TWO fully independent slots and always animate the inactive one
+// into position BEFORE crossfading, so there is no jump.
 function AnimatedHero({ children }: { children: React.ReactNode }) {
-  const [imgIdx, setImgIdx]     = React.useState(0);
-  const [nextIdx, setNextIdx]   = React.useState(1);
-  const crossfade               = React.useRef(new Animated.Value(0)).current;
-  const scale1                  = React.useRef(new Animated.Value(1)).current;
-  const scale2                  = React.useRef(new Animated.Value(1.08)).current;
-  const translateX1             = React.useRef(new Animated.Value(0)).current;
-  const translateX2             = React.useRef(new Animated.Value(12)).current;
+  // Which image is showing in which slot
+  const slotImg   = React.useRef([0, 1]);          // [slot0Image, slot1Image]
+  const activeSlot = React.useRef(0);               // which slot is currently front
 
-  const runKenBurns = (scaleAnim: Animated.Value, txAnim: Animated.Value, reverse = false) => {
-    scaleAnim.setValue(reverse ? 1.08 : 1);
-    txAnim.setValue(reverse ? 12 : 0);
-    Animated.parallel([
-      Animated.timing(scaleAnim, {
-        toValue: reverse ? 1 : 1.08,
-        duration: 7000,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(txAnim, {
-        toValue: reverse ? 0 : 12,
-        duration: 7000,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
+  // Animated values — one set per slot, never reset during a cycle
+  const opacity0  = React.useRef(new Animated.Value(1)).current;
+  const opacity1  = React.useRef(new Animated.Value(0)).current;
+  const scale0    = React.useRef(new Animated.Value(1)).current;
+  const scale1    = React.useRef(new Animated.Value(1)).current;
+  const tx0       = React.useRef(new Animated.Value(0)).current;
+  const tx1       = React.useRef(new Animated.Value(0)).current;
 
+  // Force re-render when slotImg changes so Animated.Image sources update
+  const [tick, setTick] = React.useState(0);
+
+  const opacities = [opacity0, opacity1];
+  const scales    = [scale0, scale1];
+  const txs       = [tx0, tx1];
+
+  // Kick off Ken Burns on a slot from a fresh (non-flickering) starting point
+  const startKenBurns = React.useCallback(
+    (slot: number, fromScale: number, toScale: number, fromTx: number, toTx: number) => {
+      // Stop any running animation on this slot first
+      scales[slot].stopAnimation();
+      txs[slot].stopAnimation();
+      // Jump to start values immediately (slot is invisible at this point)
+      scales[slot].setValue(fromScale);
+      txs[slot].setValue(fromTx);
+      // Now animate
+      Animated.parallel([
+        Animated.timing(scales[slot], {
+          toValue: toScale,
+          duration: 8000,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(txs[slot], {
+          toValue: toTx,
+          duration: 8000,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    },
+    [],
+  );
+
+  // Initial Ken Burns on slot 0
   React.useEffect(() => {
-    // Start Ken Burns on the current image
-    runKenBurns(scale1, translateX1, false);
+    startKenBurns(0, 1, 1.09, 0, 14);
+  }, []);
 
-    const crossTimer = setTimeout(() => {
-      // Start Ken Burns on next image
-      runKenBurns(scale2, translateX2, true);
-      // Crossfade in
-      Animated.timing(crossfade, {
-        toValue: 1,
-        duration: 1800,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }).start(() => {
-        // Swap images
-        setImgIdx(nextIdx);
-        setNextIdx((nextIdx + 1) % HERO_IMAGES.length);
-        crossfade.setValue(0);
-      });
-    }, 5000);
+  // Cycle: crossfade to next image every 6s
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      const front = activeSlot.current;
+      const back  = front === 0 ? 1 : 0;
 
-    return () => clearTimeout(crossTimer);
-  }, [imgIdx, nextIdx]);
+      // Next image index
+      const nextImage = (slotImg.current[front] + 1) % HERO_IMAGES.length;
+      slotImg.current[back] = nextImage;
+
+      // Prep the back slot with Ken Burns — it's invisible, safe to setValue
+      // Alternate direction each cycle for visual variety
+      const goRight = nextImage % 2 === 0;
+      startKenBurns(
+        back,
+        goRight ? 1 : 1.09,
+        goRight ? 1.09 : 1,
+        goRight ? 0 : 14,
+        goRight ? 14 : 0,
+      );
+
+      // Force re-render so back slot gets the new image source
+      setTick((t) => t + 1);
+
+      // Short pause to let the image load, then crossfade
+      setTimeout(() => {
+        // Fade front out, back in simultaneously
+        Animated.parallel([
+          Animated.timing(opacities[front], {
+            toValue: 0,
+            duration: 1600,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(opacities[back], {
+            toValue: 1,
+            duration: 1600,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: true,
+          }),
+        ]).start(() => {
+          activeSlot.current = back;
+        });
+      }, 300); // 300ms for image to settle
+
+    }, 6000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const renderSlot = (slot: number) => (
+    <Animated.Image
+      key={`slot-${slot}`}
+      source={{ uri: HERO_IMAGES[slotImg.current[slot]] }}
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity: opacities[slot],
+          transform: [{ scale: scales[slot] }, { translateX: txs[slot] }],
+        },
+      ]}
+      resizeMode="cover"
+    />
+  );
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      {/* Layer 1 — current image */}
-      <Animated.Image
-        source={{ uri: HERO_IMAGES[imgIdx] }}
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            transform: [{ scale: scale1 }, { translateX: translateX1 }],
-          },
-        ]}
-        resizeMode="cover"
-      />
-      {/* Layer 2 — next image, fades in */}
-      <Animated.Image
-        source={{ uri: HERO_IMAGES[nextIdx] }}
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            opacity: crossfade,
-            transform: [{ scale: scale2 }, { translateX: translateX2 }],
-          },
-        ]}
-        resizeMode="cover"
-      />
-      {/* Single very subtle full-screen dark tint for text legibility */}
-      <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.18)' }} />
+      {renderSlot(0)}
+      {renderSlot(1)}
+      {/* Minimal dark tint — no banding */}
+      <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.22)' }} />
       {children}
     </View>
   );
 }
 
-// ─── Auth form step UI ────────────────────────────────────────────────────────
+// ─── Glass input ──────────────────────────────────────────────────────────────
 function StepInput({
-  label,
-  placeholder,
-  value,
-  onChangeText,
-  keyboardType,
-  maxLength,
-  autoCapitalize,
-  autoFocus,
+  label, placeholder, value, onChangeText,
+  keyboardType, maxLength, autoCapitalize, autoFocus,
 }: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  keyboardType?: any;
-  maxLength?: number;
-  autoCapitalize?: any;
-  autoFocus?: boolean;
+  label: string; placeholder: string; value: string;
+  onChangeText: (v: string) => void; keyboardType?: any;
+  maxLength?: number; autoCapitalize?: any; autoFocus?: boolean;
 }) {
   return (
     <View style={styles.inputGroup}>
@@ -154,31 +182,22 @@ function StepInput({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="rgba(255,255,255,0.4)"
+        placeholderTextColor="rgba(255,255,255,0.38)"
         keyboardType={keyboardType}
         maxLength={maxLength}
         autoCapitalize={autoCapitalize ?? 'none'}
         autoFocus={autoFocus}
         style={styles.glassInput}
         selectionColor="#fff"
+        returnKeyType="done"
       />
     </View>
   );
 }
 
 // ─── Pill button ──────────────────────────────────────────────────────────────
-function PillBtn({
-  label,
-  icon,
-  onPress,
-  loading,
-  dark,
-}: {
-  label: string;
-  icon?: string;
-  onPress: () => void;
-  loading?: boolean;
-  dark?: boolean;
+function PillBtn({ label, onPress, loading, dark }: {
+  label: string; onPress: () => void; loading?: boolean; dark?: boolean;
 }) {
   return (
     <TouchableOpacity
@@ -188,10 +207,7 @@ function PillBtn({
     >
       {loading
         ? <ActivityIndicator color={dark ? '#fff' : '#111'} size="small" />
-        : <>
-            {icon && <Text style={[styles.pillIcon, dark && { color: '#fff' }]}>{icon}</Text>}
-            <Text style={[styles.pillLabel, dark && { color: '#fff' }]}>{label}</Text>
-          </>}
+        : <Text style={[styles.pillLabel, dark && { color: '#fff' }]}>{label}</Text>}
     </TouchableOpacity>
   );
 }
@@ -208,35 +224,39 @@ export function ContinueAuthForm() {
     phone?: string;
   } | null>(null);
 
-  // Form values (plain state — keeps logic identical but no dependency on ControlledInput visuals)
   const [contact, setContact] = React.useState('');
   const [name, setName]       = React.useState('');
   const [otp, setOtp]         = React.useState('');
 
-  // Form slide animation
-  const formAnim = React.useRef(new Animated.Value(0)).current;
-  const showForm = step !== 'contact';
-  React.useEffect(() => {
-    Animated.spring(formAnim, {
-      toValue: showForm ? 1 : 0,
+  // Step transition animation
+  const stepAnim = React.useRef(new Animated.Value(1)).current;
+
+  const transitionTo = (newStep: Step) => {
+    Animated.timing(stepAnim, {
+      toValue: 0, duration: 150,
+      easing: Easing.out(Easing.ease),
       useNativeDriver: true,
-      tension: 60,
-      friction: 12,
-    }).start();
-  }, [showForm]);
+    }).start(() => {
+      setStep(newStep);
+      Animated.spring(stepAnim, {
+        toValue: 1, tension: 70, friction: 12,
+        useNativeDriver: true,
+      }).start();
+    });
+  };
 
   const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
   function showErrorFlash(err: unknown, fallback: string) {
-    let message: string | null = null;
+    let msg: string | null = null;
     if (err && typeof err === 'object' && 'response' in err) {
-      const res = (err as { response?: { data?: unknown } }).response?.data;
+      const res = (err as any).response?.data;
       if (typeof res === 'object' && res !== null && 'detail' in res) {
-        const d = (res as { detail: unknown }).detail;
-        message = Array.isArray(d) ? d.map(String).join(' ') : String(d);
+        const d = res.detail;
+        msg = Array.isArray(d) ? d.map(String).join(' ') : String(d);
       }
     }
-    showMessage({ message: message || fallback, type: 'danger' });
+    showMessage({ message: msg || fallback, type: 'danger' });
   }
 
   async function handleContinueContact() {
@@ -246,11 +266,11 @@ export function ContinueAuthForm() {
     try {
       const payload = isEmail(c) ? { email: c } : { phone: c };
       const res: ContinueAuthResponse = await continueAuth(payload);
-      setAuthState({ nextStep: res.next_step, otpSentVia: res.otp_sent_via, email: (payload as any).email, phone: (payload as any).phone });
-      if (res.next_step === 'ASK_NAME') { setStep('name'); }
+      setAuthState({ nextStep: res.next_step, otpSentVia: res.otp_sent_via, ...(payload as any) });
+      if (res.next_step === 'ASK_NAME') transitionTo('name');
       else if (res.next_step === 'VERIFY_OTP') {
-        setStep('otp');
-        showMessage({ message: `Verification code sent to your ${(payload as any).email ? 'email' : 'phone'}.`, type: 'success' });
+        transitionTo('otp');
+        showMessage({ message: `Code sent to your ${(payload as any).email ? 'email' : 'phone'}.`, type: 'success' });
       }
     } catch (err) { showErrorFlash(err, 'Something went wrong. Please try again.'); }
     finally { setLoading(false); }
@@ -265,7 +285,7 @@ export function ContinueAuthForm() {
       const payload = authState.email ? { email: authState.email, name: n } : { phone: authState.phone, name: n };
       const res: ContinueAuthResponse = await continueAuth(payload);
       setAuthState((prev) => prev ? { ...prev, nextStep: res.next_step, otpSentVia: res.otp_sent_via } : null);
-      setStep('otp');
+      transitionTo('otp');
       showMessage({ message: `Code sent to your ${authState.email ? 'email' : 'phone'}.`, type: 'success' });
     } catch (err) { showErrorFlash(err, 'Registration failed. Please try again.'); }
     finally { setLoading(false); }
@@ -276,7 +296,7 @@ export function ContinueAuthForm() {
     if (!o) { showMessage({ message: 'Please enter the verification code', type: 'danger' }); return; }
     if (!authState?.email && !authState?.phone) {
       showMessage({ message: 'Session expired. Please start again.', type: 'danger' });
-      setStep('contact'); setAuthState(null); return;
+      transitionTo('contact'); setAuthState(null); return;
     }
     setLoading(true);
     try {
@@ -290,11 +310,11 @@ export function ContinueAuthForm() {
   }
 
   function handleBack() {
-    if (step === 'name' || step === 'otp') { setStep('contact'); setAuthState(null); }
+    if (step === 'name' || step === 'otp') { transitionTo('contact'); setAuthState(null); }
   }
 
-  const formTranslateY = formAnim.interpolate({ inputRange: [0, 1], outputRange: [60, 0] });
-  const formOpacity    = formAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const stepOpacity   = stepAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const stepTranslateY = stepAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] });
 
   return (
     <>
@@ -303,69 +323,94 @@ export function ContinueAuthForm() {
 
       <View style={styles.screen}>
         <AnimatedHero>
+          {/*
+            KEY FIX for keyboard covering content:
+            - KeyboardAvoidingView wraps everything with behavior="padding" on iOS
+              and "height" on Android
+            - ScrollView inside with keyboardShouldPersistTaps so tapping Continue works
+            - The bottom panel sits at the bottom via flex layout
+            - On Android, we also rely on windowSoftInputMode="adjustResize" in app.json
+          */}
           <KeyboardAvoidingView
-            style={styles.kbView}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
           >
-            {/* ── Top row ── */}
-            <View style={styles.topRow}>
-              {step !== 'contact'
-                ? <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+            >
+              {/* ── Top row ── */}
+              <View style={styles.topRow}>
+                {step !== 'contact' && (
+                  <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
                     <Text style={styles.backBtnText}>← Back</Text>
                   </TouchableOpacity>
-                : <View />}
-            </View>
+                )}
+              </View>
 
-            {/* ── Brand ── */}
-            <View style={styles.brandBlock}>
-              <Text style={styles.brandName}>{BRAND_NAME}</Text>
-              <Text style={styles.brandTagline}>{BRAND_TAGLINE}</Text>
-            </View>
+              {/* ── Spacer pushes brand + form to bottom ── */}
+              <View style={{ flex: 1 }} />
 
-            {/* ── Auth form panel ── */}
-            <View style={styles.bottomPanel}>
-              {step === 'contact' && (
-                <View style={styles.inlineContactWrap}>
-                  <StepInput
-                    label="Email or phone number"
-                    placeholder="you@example.com or +91…"
-                    value={contact}
-                    onChangeText={setContact}
-                    keyboardType="email-address"
-                  />
-                  <PillBtn
-                    label="Continue"
-                    onPress={handleContinueContact}
-                    loading={loading}
-                    dark
-                  />
-                </View>
-              )}
+              {/* ── Brand ── */}
+              <View style={styles.brandBlock}>
+                <Text style={styles.brandName}>{BRAND_NAME}</Text>
+                <Text style={styles.brandTagline}>{BRAND_TAGLINE}</Text>
+              </View>
 
-              {(step === 'name' || step === 'otp') && (
-                <Animated.View style={{ opacity: formOpacity, transform: [{ translateY: formTranslateY }] }}>
-                  {step === 'name' && (
-                    <>
-                      <Text style={styles.stepHeading}>What's your name?</Text>
-                      <Text style={styles.stepSub}>We'll use this to personalize your experience.</Text>
-                      <StepInput label="Full name" placeholder="Enter your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus />
-                      <PillBtn label="Continue" onPress={handleSubmitName} loading={loading} dark />
-                    </>
-                  )}
-                  {step === 'otp' && (
-                    <>
-                      <Text style={styles.stepHeading}>Verification code</Text>
-                      <Text style={styles.stepSub}>
-                        Sent to {authState?.email ?? authState?.phone ?? 'you'}.
-                        {authState?.otpSentVia === 'email' ? ' Check your email.' : ' Check your messages.'}
-                      </Text>
-                      <StepInput label="6-digit code" placeholder="000000" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} autoFocus />
-                      <PillBtn label="Verify & Continue" onPress={handleVerifyOtp} loading={loading} dark />
-                    </>
-                  )}
-                </Animated.View>
-              )}
-            </View>
+              {/* ── Auth form panel ── */}
+              <Animated.View
+                style={[
+                  styles.bottomPanel,
+                  { opacity: stepOpacity, transform: [{ translateY: stepTranslateY }] },
+                ]}
+              >
+                {step === 'contact' && (
+                  <View style={styles.inlineContactWrap}>
+                    <StepInput
+                      label="Email or phone number"
+                      placeholder="you@example.com or +91…"
+                      value={contact}
+                      onChangeText={setContact}
+                      keyboardType="email-address"
+                    />
+                    <PillBtn label="Continue" onPress={handleContinueContact} loading={loading} dark />
+                  </View>
+                )}
+
+                {step === 'name' && (
+                  <View>
+                    <Text style={styles.stepHeading}>What's your name?</Text>
+                    <Text style={styles.stepSub}>We'll use this to personalise your experience.</Text>
+                    <StepInput
+                      label="Full name" placeholder="Enter your name"
+                      value={name} onChangeText={setName}
+                      autoCapitalize="words" autoFocus
+                    />
+                    <PillBtn label="Continue" onPress={handleSubmitName} loading={loading} dark />
+                  </View>
+                )}
+
+                {step === 'otp' && (
+                  <View>
+                    <Text style={styles.stepHeading}>Verification code</Text>
+                    <Text style={styles.stepSub}>
+                      Sent to {authState?.email ?? authState?.phone ?? 'you'}.
+                      {authState?.otpSentVia === 'email' ? ' Check your email.' : ' Check your messages.'}
+                    </Text>
+                    <StepInput
+                      label="6-digit code" placeholder="000000"
+                      value={otp} onChangeText={setOtp}
+                      keyboardType="number-pad" maxLength={6} autoFocus
+                    />
+                    <PillBtn label="Verify & Continue" onPress={handleVerifyOtp} loading={loading} dark />
+                  </View>
+                )}
+              </Animated.View>
+            </ScrollView>
           </KeyboardAvoidingView>
         </AnimatedHero>
       </View>
@@ -376,123 +421,79 @@ export function ContinueAuthForm() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  kbView: { flex: 1, justifyContent: 'space-between' },
 
-  // Overlays
-  gradientOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'transparent',
-    // Simulate gradient: very slight top darkening + strong bottom darkening
-    background: undefined,
-    // Use two views stacked
-  },
-  bottomVignette: {
-    position: 'absolute',
-    left: 0, right: 0, bottom: 0,
-    height: height * 0.65,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    // Fade is approximated — bottom is dark, top is transparent
-  },
-
-  // Top row
   topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingTop: Platform.OS === 'ios' ? 58 : 36,
     paddingHorizontal: 24,
+    minHeight: 80,
+    justifyContent: 'center',
   },
-  backBtn: { paddingVertical: 6, paddingHorizontal: 2 },
+  backBtn:     { paddingVertical: 6 },
   backBtnText: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '600' },
-  loginLink: { color: '#fff', fontSize: 15, fontWeight: '600', letterSpacing: 0.2 },
 
-  // Brand
   brandBlock: {
     alignItems: 'center',
     paddingHorizontal: 24,
-    marginTop: 'auto',
-    marginBottom: 8,
+    marginBottom: 12,
   },
   brandName: {
-    fontSize: 50,
+    fontSize: 64,
     fontWeight: '900',
     color: '#fff',
     letterSpacing: 8,
     textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 12,
+    textShadowRadius: 14,
   },
   brandTagline: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-    letterSpacing: 2,
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.65)',
+    letterSpacing: 2.5,
     textAlign: 'center',
-    marginTop: 4,
-    fontWeight: '400',
+    marginTop: 6,
     fontStyle: 'italic',
   },
 
-  // Bottom panel
   bottomPanel: {
     paddingHorizontal: 20,
-    paddingBottom: Platform.OS === 'ios' ? 48 : 32,
-    paddingTop: 24,
-    gap: 12,
+    paddingBottom: Platform.OS === 'ios' ? 52 : 36,
+    paddingTop: 16,
   },
+  inlineContactWrap: { gap: 10 },
 
-  // Inline contact
-  inlineContactWrap: { gap: 10, marginTop: 4 },
-
-  // Step form
   stepHeading: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#fff',
-    letterSpacing: -0.3,
-    marginBottom: 4,
+    fontSize: 22, fontWeight: '800', color: '#fff',
+    letterSpacing: -0.3, marginBottom: 4,
   },
   stepSub: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.65)',
-    marginBottom: 16,
-    lineHeight: 18,
+    fontSize: 13, color: 'rgba(255,255,255,0.6)',
+    marginBottom: 18, lineHeight: 18,
   },
 
-  // Input
-  inputGroup: { gap: 6, marginBottom: 12 },
-  inputLabel: { fontSize: 12, color: 'rgba(255,255,255,0.6)', fontWeight: '600', letterSpacing: 0.5 },
+  inputGroup:  { gap: 6, marginBottom: 14 },
+  inputLabel:  { fontSize: 11, color: 'rgba(255,255,255,0.55)', fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   glassInput: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-    borderRadius: 16,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 14,
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 15,
     fontSize: 15,
     color: '#fff',
     letterSpacing: 0.2,
   },
 
-  // Buttons
   pillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#fff',
     borderRadius: 50,
-    paddingVertical: 15,
-    paddingHorizontal: 24,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    paddingVertical: 16,
+    shadowColor: '#000', shadowOpacity: 0.18,
+    shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
-  pillBtnDark: {
-    backgroundColor: '#111',
-  },
-  pillIcon:  { fontSize: 16 },
+  pillBtnDark: { backgroundColor: '#111' },
   pillLabel: { fontSize: 15, fontWeight: '700', color: '#111', letterSpacing: 0.2 },
 });
