@@ -86,7 +86,7 @@ export default function StorefrontLayout() {
           name="cart"
           options={{
             href: null,
-            headerShown: true,
+            headerShown: false,
             title: 'Cart',
           }}
         />
@@ -94,7 +94,7 @@ export default function StorefrontLayout() {
           name="categories"
           options={{
             href: null,
-            headerShown: true,
+            headerShown: false,
             title: 'Categories',
           }}
         />
@@ -134,7 +134,7 @@ export default function StorefrontLayout() {
           name="[id]"
           options={{
             href: null,
-            headerShown: true,
+            headerShown: false,
             title: 'Product Details',
           }}
         />

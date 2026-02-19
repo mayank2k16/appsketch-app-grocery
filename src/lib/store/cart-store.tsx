@@ -1,9 +1,6 @@
 import { create } from 'zustand';
-import axios from 'axios';
-import { useAuth } from '@/lib/auth';
-import { client, authenticatedClient } from '@/api/common/client';
+import { authenticatedClient } from '@/api/common/client';
 import { showMessage } from 'react-native-flash-message';
-
 
 type CartItem = {
   id: number;
@@ -16,76 +13,208 @@ type CartItem = {
 };
 
 type CartState = {
-  items: CartItem[];
-  totalPrice: number;
+  cartItems: CartItem[];
+  subTotal: number;
+  finalPrice: number;
   totalItems: number;
-  isLoading: boolean;
-  addToCart: (productId: number) => Promise<void>;
-  setCartFromResponse: (cart: any) => void;
+  shippingAmount: number;
+  discountAmount: number;
+  loadingProductId: number | null;
+  address: {
+    fullName: string;
+    phone: string;
+    line1: string;
+    city: string;
+    state: string;
+    pincode: string;
+  } | null;
+  paymentMethod: 'CASH' | 'ONLINE';
+  setAddress: (data: CartState['address']) => void;
+  setPaymentMethod: (method: 'CASH' | 'ONLINE') => void;
+
+  fetchCart: () => Promise<void>;
+  addToCart: (productId: number, quantity: number) => Promise<void>;
+  updateQuantity: (productId: number, newQuantity: number) => Promise<void>;
+  removeFromCart: (productId: number) => Promise<void>;
+};
+
+const calculateCartTotals = (
+  items: CartItem[],
+  shipping: number,
+  discount: number
+) => {
+  const subTotal = items.reduce(
+    (sum, item) => sum + Number(item.original_price) * item.quantity,
+    0
+  );
+
+  const totalItems = items.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
+
+  const finalPrice = subTotal - discount + shipping;
+
+  return { subTotal, totalItems, finalPrice };
 };
 
 export const useCart = create<CartState>((set, get) => ({
-  items: [],
-  totalPrice: 0,
+  cartItems: [],
+  subTotal: 0,
+  finalPrice: 0,
   totalItems: 0,
-  isLoading: false,
+  shippingAmount: 0,
+  discountAmount: 0,
+  loadingProductId: null,
 
-  setCartFromResponse: (cartResponse) => {
-    const cartItems = cartResponse?.cartitem ?? [];
+  address: null,
+  paymentMethod: 'CASH',
 
-    set({
-      items: cartItems,
-      totalItems: cartResponse?.final_item ?? 0,
-      totalPrice: cartResponse?.final_price ?? 0,
-    });
+  setAddress: (data) => set({ address: data }),
+
+  setPaymentMethod: (method) => set({ paymentMethod: method }),
+  
+
+  fetchCart: async () => {
+    try {
+      console.log("fetching cart")
+      const response = await authenticatedClient.get('api/shop/get_cart/');
+      const cart = response?.data?.get_cart;
+
+      if (cart) {
+        const items = cart.cartitem ?? [];
+        const shipping = cart.shipping_amount ?? 0;
+        const discount = cart.discount_amount ?? 0;
+
+        const totals = calculateCartTotals(items, shipping, discount);
+
+        set({
+          cartItems: items,
+          shippingAmount: shipping,
+          discountAmount: discount,
+          ...totals,
+        });
+      }
+    } catch (error) {
+      console.log('Fetch cart error:', error);
+    }
   },
 
-  addToCart: async (productId: number) => {
+  addToCart: async (productId: number, quantity: number) => {
     try {
-      set({ isLoading: true });
-  
-      const response = await authenticatedClient.post('api/shop/add_to_cart/', {
-        items: [
-          {
-            product: productId,
-            quantity: 1,
-          },
-        ],
-      });
+      set({ loadingProductId: productId });
 
-      console.log(response.data)
+      const response = await authenticatedClient.post(
+        'api/shop/add_to_cart/',
+        {
+          items: [
+            {
+              product: productId,
+              quantity: quantity,
+            },
+          ],
+        }
+      );
 
-      if (response?.data?.add_to_cart?.status === 201) {
-        // update cart state
-        console.log(response.data.add_to_cart.message)
-        showMessage({
-          message: response.data.add_to_cart.message || "Item added to cart!",
-          type: 'success',
+      const data = response?.data;
+
+      if (data?.add_to_cart?.status === 201) {
+        const cart = data.get_cart;
+        const items = cart.cartitem ?? [];
+        const shipping = cart.shipping_amount ?? 0;
+        const discount = cart.discount_amount ?? 0;
+
+        const totals = calculateCartTotals(items, shipping, discount);
+
+        set({
+          cartItems: items,
+          shippingAmount: shipping,
+          discountAmount: discount,
+          ...totals,
         });
-        set((state) => ({
-          cartItems: response.data.get_cart.cartitem,
-          isLoading: false,
-        }));
-  
-        return {
-          success: true,
-          message: response.data.add_to_cart.message || "Item added to cart!",
-        };
+
+        showMessage({
+          message: data.add_to_cart.message || 'Cart updated',
+          type: 'success',
+          duration: 1500,
+        });
+      } else {
+        showMessage({
+          message: 'Something went wrong.',
+          type: 'danger',
+        });
       }
-  
-      set({ isLoading: false });
-  
-      return {
-        success: false,
-        message: "Something went wrong.",
-      };
     } catch (error) {
-      set({ isLoading: false });
-  
-      return {
-        success: false,
-        message: "Failed to add item. Please try again.",
-      };
+      showMessage({
+        message: 'Failed to update cart.',
+        type: 'danger',
+      });
+    } finally {
+      set({ loadingProductId: null });
+    }
+  },
+
+  updateQuantity: async (productId: number, newQuantity: number) => {
+    if (newQuantity < 0) return;
+
+    if (newQuantity === 0) {
+      return get().removeFromCart(productId);
+    }
+
+    return get().addToCart(productId, newQuantity);
+  },
+
+  removeFromCart: async (productId: number) => {
+    try {
+      set({ loadingProductId: productId });
+
+      const response = await authenticatedClient.post(
+        'api/shop/add_to_cart/',
+        {
+          items: [
+            {
+              product: productId,
+              quantity: 0,
+            },
+          ],
+        }
+      );
+
+      const data = response?.data;
+
+      if (data?.add_to_cart?.status === 201) {
+        const cart = data.get_cart;
+        const items = cart.cartitem ?? [];
+        const shipping = cart.shipping_amount ?? 0;
+        const discount = cart.discount_amount ?? 0;
+
+        const totals = calculateCartTotals(items, shipping, discount);
+
+        set({
+          cartItems: items,
+          shippingAmount: shipping,
+          discountAmount: discount,
+          ...totals,
+        });
+
+        showMessage({
+          message: 'Item removed from cart',
+          type: 'success',
+          duration: 1500,
+        });
+      } else {
+        showMessage({
+          message: 'Failed to remove item.',
+          type: 'danger',
+        });
+      }
+    } catch (error) {
+      showMessage({
+        message: 'Failed to remove item.',
+        type: 'danger',
+      });
+    } finally {
+      set({ loadingProductId: null });
     }
   },
 }));

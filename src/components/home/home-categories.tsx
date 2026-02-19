@@ -40,7 +40,13 @@ export function HomeCategories({
         {categories.map((cat) => (
           <Pressable
             key={cat.id}
-            onPress={() => router.push('/storefront/categories')}
+            onPress={() => router.push({
+              pathname: 'storefront/categories',
+              params: {
+                categoryId: cat.id,
+                categoryName: cat.name,
+              },
+            })}
             className="mr-4"
             style={{ width: 140 }}
           >

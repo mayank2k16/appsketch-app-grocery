@@ -68,10 +68,11 @@ export function HomeScreen({ onMenuPress }: HomeScreenProps) {
       >
         <HomeGreeting user={user.data} />
         <HomeAnnouncement announcement={announcement.data} primaryColor={primaryColor} />
+        <HomeCategories categories={categories.data} primaryColor={primaryColor} />
         <HomeRecentlyViewed items={recentlyViewed.data} />
         
         
-        <HomeCategories categories={categories.data} primaryColor={primaryColor} />
+        
         <HomeProductRail
           title="New Items"
           products={newItems}
