@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import * as React from 'react';
 import { Pressable, ScrollView, View, ActivityIndicator } from 'react-native';
 import { Image, Text } from '@/components/ui';
-import { ArrowRight } from '@/components/ui/icons';
+import { ArrowRight, Heart } from '@/components/ui/icons';
+import { authenticatedClient } from '@/api/common/client';
 import { useCart } from '@/lib/store/cart-store';
 
 type FeaturedCategory = {
@@ -30,10 +31,41 @@ export function HomeProductRail({
     loadingProductId,
   } = useCart();
 
+  const [favouritedIds, setFavouritedIds] = React.useState<Set<number>>(
+    () => new Set()
+  );
+  const [heartLoadingId, setHeartLoadingId] = React.useState<number | null>(
+    null
+  );
+
+  const handleFavourite = React.useCallback(async (productId: number) => {
+      const pid = Number(productId);
+      const isFav = favouritedIds.has(pid);
+      if (isFav) return;
+
+      setFavouritedIds((prev) => new Set(prev).add(pid));
+      setHeartLoadingId(pid);
+
+      try {
+        await authenticatedClient.post('api/shop/addfavourite_products/', {
+          product_id: pid,
+        });
+      } catch {
+        setFavouritedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(pid);
+          return next;
+        });
+      } finally {
+        setHeartLoadingId(null);
+      }
+    }, [favouritedIds]);
+
   if (!products?.data?.length) return null;
 
   const getProductQuantity = (productId: number) => {
-    const item = cartItems.find((i) => i.id === productId);
+    const pid = Number(productId);
+    const item = cartItems.find((i) => Number(i.id) === pid);
     return item ? Number(item.quantity) : 0;
   };
 
@@ -112,6 +144,37 @@ export function HomeProductRail({
                       style={{ width: 190, height: 220 }}
                       contentFit="cover"
                     />
+
+                    <Pressable
+                      onPress={() => handleFavourite(product.id)}
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        right: 8,
+                        width: 25,
+                        height: 25,
+                        borderRadius: 16,
+                        backgroundColor: 'white',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      hitSlop={8}
+                    >
+                      {heartLoadingId === product.id ? (
+                        <ActivityIndicator color="#FFF" size="small" />
+                      ) : (
+                        <Heart
+                          color={
+                            favouritedIds.has(Number(product.id))
+                              ? '#EF4444'
+                              : '#000000'
+                          }
+                          filled={favouritedIds.has(Number(product.id))}
+                          width={14}
+                          height={14}
+                        />
+                      )}
+                    </Pressable>
 
                     {hasDiscount && (
                       <View className="absolute top-2 left-2 bg-red-600 px-2 py-1 rounded-md">

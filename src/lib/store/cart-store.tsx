@@ -77,15 +77,17 @@ export const useCart = create<CartState>((set, get) => ({
 
   fetchCart: async () => {
     try {
-      console.log("fetching cart")
       const response = await authenticatedClient.get('api/shop/get_cart/');
-      const cart = response?.data?.get_cart;
+      const cart =
+        response?.data?.get_cart ??
+        response?.data;
 
       if (cart) {
-        const rawItems = cart.cartitem ?? [];
+        const rawItems =
+          cart.cartitem ?? cart.cartItem ?? cart.items ?? [];
         const items = rawItems.map((it: Record<string, unknown>) => ({
           ...it,
-          id: (it.id as number) ?? (it.product as number),
+          id: (it.product as number) ?? (it.id as number),
         })) as CartItem[];
         const shipping = cart.shipping_amount ?? 0;
         const discount = cart.discount_amount ?? 0;
@@ -123,14 +125,14 @@ export const useCart = create<CartState>((set, get) => ({
       const data = response?.data;
 
       if (data?.add_to_cart?.status === 201) {
-        const cart = data.get_cart;
-        const rawItems = cart.cartitem ?? [];
+        const cart = data.get_cart ?? data;
+        const rawItems = cart?.cartitem ?? cart?.cartItem ?? cart?.items ?? [];
         const items = rawItems.map((it: Record<string, unknown>) => ({
           ...it,
-          id: (it.id as number) ?? (it.product as number),
+          id: (it.product as number) ?? (it.id as number),
         })) as CartItem[];
-        const shipping = cart.shipping_amount ?? 0;
-        const discount = cart.discount_amount ?? 0;
+        const shipping = cart?.shipping_amount ?? 0;
+        const discount = cart?.discount_amount ?? 0;
 
         const totals = calculateCartTotals(items, shipping, discount);
 
@@ -191,14 +193,14 @@ export const useCart = create<CartState>((set, get) => ({
       const data = response?.data;
 
       if (data?.add_to_cart?.status === 201) {
-        const cart = data.get_cart;
-        const rawItems = cart.cartitem ?? [];
+        const cart = data.get_cart ?? data;
+        const rawItems = cart?.cartitem ?? cart?.cartItem ?? cart?.items ?? [];
         const items = rawItems.map((it: Record<string, unknown>) => ({
           ...it,
-          id: (it.id as number) ?? (it.product as number),
+          id: (it.product as number) ?? (it.id as number),
         })) as CartItem[];
-        const shipping = cart.shipping_amount ?? 0;
-        const discount = cart.discount_amount ?? 0;
+        const shipping = cart?.shipping_amount ?? 0;
+        const discount = cart?.discount_amount ?? 0;
 
         const totals = calculateCartTotals(items, shipping, discount);
 

@@ -10,6 +10,11 @@ import { useTenant } from '@/lib/tenant';
 function StorefrontCartHydrator() {
   const fetchCart = useCart((s) => s.fetchCart);
 
+  // Fetch on mount - ensures cart is restored when storefront loads (e.g. after app reload)
+  React.useEffect(() => {
+    void fetchCart();
+  }, [fetchCart]);
+
   useFocusEffect(
     React.useCallback(() => {
       void fetchCart();
