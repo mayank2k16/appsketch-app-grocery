@@ -198,7 +198,7 @@ export default function FashionSplashScreen() {
             onPress={doNavigate}
             style={({ pressed }) => [styles.btn, pressed && styles.btnPressed]}
           >
-            <Text style={styles.btnText}>Get Started  →</Text>
+            {/* <Text style={styles.btnText}>Get Started  →</Text> */}
           </Pressable>
         </ReAnimated.View>
 
