@@ -1,18 +1,35 @@
-import { Tabs } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
+import { Stack } from 'expo-router';
 import * as React from 'react';
+import { AppState } from 'react-native';
 
+import { getScreenNavConfig } from '@/lib/navigation';
+import { useCart } from '@/lib/store/cart-store';
 import { useTenant } from '@/lib/tenant';
 
-// Import icons
-import {
-  Category as CategoryIcon,
-  Cart as CartIcon,
-  Feed as ShopIcon,
-  Heart as HeartIcon,
-  Home as HomeIcon,
-  Search as SearchIcon,
-  User as UserIcon,
-} from '@/components/ui/icons';
+function StorefrontCartHydrator() {
+  const fetchCart = useCart((s) => s.fetchCart);
+
+  // Fetch on mount - ensures cart is restored when storefront loads (e.g. after app reload)
+  React.useEffect(() => {
+    void fetchCart();
+  }, [fetchCart]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      void fetchCart();
+    }, [fetchCart])
+  );
+
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void fetchCart();
+    });
+    return () => sub.remove();
+  }, [fetchCart]);
+
+  return null;
+}
 
 export default function StorefrontLayout() {
   const { tenantConfig, isLoading } = useTenant();
@@ -21,127 +38,76 @@ export default function StorefrontLayout() {
     return null;
   }
 
-  const navigationType = tenantConfig.navigation.type;
+  const primaryColor = tenantConfig.theme.colors.primary;
 
-  // Render tabs navigation if configured. Exclude product/explore and cart from tab bar (moved to menu).
-    const tabItems = tenantConfig.navigation.items.filter(
-      (item) =>
-        item.route !== '/explore' &&
-        item.route !== '/cart' &&
-        item.icon !== 'cart' &&
-        item.icon !== 'shop' &&
-        item.icon !== 'products'
-    );
-  if (navigationType === 'tabs') {
-    return (
-      <Tabs
+  return (
+    <>
+      <StorefrontCartHydrator />
+      <Stack
         screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: tenantConfig.theme.colors.primary,
-          tabBarInactiveTintColor: tenantConfig.theme.colors.textSecondary,
+        headerStyle: { backgroundColor: '#fff' },
+        headerTintColor: primaryColor,
+        headerTitleStyle: { fontWeight: '600' },
         }}
       >
-        {tabItems.map((item) => {
-          // Map route to screen name
-          const screenName = item.route === '/' ? 'index' : item.route.replace('/', '');
-          
-          // Get icon component
-          let IconComponent = HomeIcon;
-          if (item.icon === 'shop' || item.icon === 'products') {
-            IconComponent = ShopIcon;
-          } else if (item.icon === 'cart') {
-            IconComponent = CartIcon;
-          } else if (item.icon === 'category' || item.icon === 'categories') {
-            IconComponent = CategoryIcon;
-          } else if (item.icon === 'search' || item.icon === 'explore') {
-            IconComponent = SearchIcon;
-          } else if (item.icon === 'heart' || item.icon === 'wishlist') {
-            IconComponent = HeartIcon;
-          } else if (item.icon === 'user' || item.icon === 'profile') {
-            IconComponent = UserIcon;
-          }
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="categories"
+        options={{
+          ...stackOptionsFromConfig('categories'),
+        }}
+      />
+      <Stack.Screen
+        name="[id]"
+        options={{
+          ...stackOptionsFromConfig('[id]'),
+        }}
+      />
+      <Stack.Screen
+        name="cart"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="checkout"
+        options={{
+          ...stackOptionsFromConfig('checkout'),
+        }}
+      />
+      <Stack.Screen
+        name="products"
+        options={{
+          ...stackOptionsFromConfig('products'),
+        }}
+      />
+      <Stack.Screen
+        name="terms"
+        options={{
+          ...stackOptionsFromConfig('terms'),
+        }}
+      />
+      <Stack.Screen
+        name="privacy"
+        options={{
+          ...stackOptionsFromConfig('privacy'),
+        }}
+      />
+      </Stack>
+    </>
+  );
+}
 
-          return (
-            <Tabs.Screen
-              key={item.id}
-              name={screenName}
-              options={{
-                title: item.label,
-                tabBarIcon: ({ color }) => <IconComponent color={color} />,
-                headerShown: false,
-              }}
-            />
-          );
-        })}
-        {/* Hidden routes (accessible from drawer menu) */}
-        <Tabs.Screen
-          name="explore"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Products',
-          }}
-        />
-        <Tabs.Screen
-          name="cart"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Cart',
-          }}
-        />
-        <Tabs.Screen
-          name="categories"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Categories',
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Profile',
-          }}
-        />
-        <Tabs.Screen
-          name="terms"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Terms & Conditions',
-          }}
-        />
-        <Tabs.Screen
-          name="privacy"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Privacy Policy',
-          }}
-        />
-        <Tabs.Screen
-          name="checkout"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Checkout',
-          }}
-        />
-        <Tabs.Screen
-          name="[id]"
-          options={{
-            href: null,
-            headerShown: true,
-            title: 'Product Details',
-          }}
-        />
-      </Tabs>
-    );
-  }
-
-  // For stack navigation, use Stack (handled by parent)
-  return null;
+function stackOptionsFromConfig(routeName: string) {
+  const config = getScreenNavConfig(routeName);
+  return {
+    title: config.title ?? routeName,
+    headerShown: config.showHeader,
+    headerTransparent: config.headerStyle === 'transparent',
+  };
 }

@@ -34,6 +34,7 @@
   },
   "navigation": {
     "type": "tabs",
+    "tabVariant": "main",
     "items": [
       {
         "id": "home",

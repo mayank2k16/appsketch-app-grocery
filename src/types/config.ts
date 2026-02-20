@@ -88,10 +88,21 @@ export type ScreenConfig = {
   };
 };
 
+export type TabVariant = 'main' | 'shop' | 'none';
+export type HeaderStyle = 'default' | 'transparent';
+
 export type NavigationConfig = {
   type: 'tabs' | 'stack' | 'drawer';
+  tabVariant?: TabVariant;
   items: NavigationItem[];
   style?: Record<string, unknown>;
+};
+
+export type ScreenNavOptions = {
+  showHeader?: boolean;
+  showBackButton?: boolean;
+  headerStyle?: HeaderStyle;
+  showTabs?: boolean;
 };
 
 export type TenantConfig = {
