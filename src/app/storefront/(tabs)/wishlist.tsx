@@ -271,7 +271,7 @@ export default function WishlistScreen() {
   }, [allItems, query]);
 
   const handleProductPress = (productId: number) => {
-    router.push(`/product/${productId}` as never);
+    router.push(`/storefront/${productId}` as never)
   };
 
   return (

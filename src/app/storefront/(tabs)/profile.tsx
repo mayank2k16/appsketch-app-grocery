@@ -337,7 +337,7 @@ export default function ProfileScreen() {
             icon="👤"
             label="My Profile"
             iconBg="#EAF2FF"
-            onPress={() => router.push('/profile/edit' as never)}
+            onPress={() => console.log("")}
           />
           <View style={styles.divider} />
 
@@ -357,21 +357,6 @@ export default function ProfileScreen() {
           />
           <View style={styles.divider} />
 
-          <MenuRow
-            icon="💸"
-            label="Refund"
-            iconBg="#F3E8FF"
-            onPress={() => router.push('/refund' as never)}
-          />
-          <View style={styles.divider} />
-
-          <MenuRow
-            icon="🔐"
-            label="Change Password"
-            iconBg="#FFE8E8"
-            onPress={() => router.push('/change-password' as never)}
-          />
-          <View style={styles.divider} />
 
           <MenuRow
             icon="🌐"

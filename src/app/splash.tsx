@@ -25,7 +25,7 @@ import { hydrateAuth, useAuth } from '@/lib';
 import { useCart } from '@/lib/store/cart-store';
 
 const { width, height } = Dimensions.get('window');
-const SPLASH_DURATION_MS = 5000;
+const SPLASH_DURATION_MS = 4000;
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 const GAP    = 5;
