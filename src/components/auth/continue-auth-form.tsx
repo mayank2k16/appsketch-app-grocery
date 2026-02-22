@@ -304,7 +304,7 @@ export function ContinueAuthForm() {
       const data = await verifyOtp(payload);
       signInAfterVerify(data);
       showMessage({ message: "You're in! Welcome.", type: 'success' });
-      router.replace('/tenant-selector');
+      router.replace('/storefront');
     } catch (err) { showErrorFlash(err, 'Invalid code. Please check and try again.'); }
     finally { setLoading(false); }
   }

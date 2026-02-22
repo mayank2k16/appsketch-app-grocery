@@ -1,7 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type {
+  TenantApiResponse,
+  TenantConfig,
+  TenantInfo,
+} from '@/types/config';
+
 import { client } from '../common/client';
-import type { TenantConfig, TenantInfo } from '@/types/config';
+
+export async function fetchTenantConfig(): Promise<TenantApiResponse> {
+  const response = await client.get<TenantApiResponse>('api/account/tenant/');
+  return response.data;
+}
 
 export function useTenantConfig(tenantId: string, configUrl?: string) {
   return useQuery({
@@ -14,7 +24,9 @@ export function useTenantConfig(tenantId: string, configUrl?: string) {
         }
         return (await response.json()) as TenantConfig;
       }
-      const response = await client.get<TenantConfig>(`/tenants/${tenantId}/config`);
+      const response = await client.get<TenantConfig>(
+        `/tenants/${tenantId}/config`
+      );
       return response.data;
     },
     enabled: !!tenantId,
@@ -43,4 +55,3 @@ export function useTenantById(tenantId: string) {
     enabled: !!tenantId,
   });
 }
-

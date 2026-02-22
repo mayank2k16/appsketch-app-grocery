@@ -128,3 +128,79 @@ export type TenantInfo = {
   apiUrl?: string;
   isActive: boolean;
 };
+
+/**
+ * Tenant API Response Types
+ * These types capture the full response from api/account/tenant/
+ */
+
+export type InventoryStatus = {
+  inventory_name: string;
+  inventory_code: string;
+  inventory_id: number;
+  message: string;
+};
+
+export type TenantSettings = {
+  domain: Record<string, unknown>;
+  layout: Record<string, unknown>;
+  payments: Record<string, unknown>;
+  shipping: Record<string, unknown>;
+};
+
+export type SubMerchant = {
+  id: number;
+  _api_key: string;
+  _api_secret: string;
+  [key: string]: unknown;
+};
+
+export type TemplateConfigItem = {
+  tenant_id: number;
+  config: {
+    cms_config?: {
+      product_config?: Record<string, unknown>;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
+  categories: number[];
+  id: number;
+};
+
+export type TemplateDetails = {
+  banner?: {
+    heading?: string;
+    [key: string]: unknown;
+  };
+  footer?: Record<string, unknown>;
+  navbar?: string;
+  [key: string]: unknown;
+};
+
+export type TenantApiResponse = {
+  id: number;
+  title: string;
+  description: string;
+  logo: string;
+  address: string;
+  business_details: Record<string, unknown> | null;
+  clientele: unknown[];
+  custom_domain: string;
+  subdomain: string;
+  default_delivery_charge: number;
+  delivery_charge: number;
+  operational: boolean;
+  unoperational_message: string;
+  start_time: string;
+  tenant_category: number;
+  website_url: string;
+  workflow_config: number;
+  uuid: string | null;
+  server_time?: string;
+  inventory_status: InventoryStatus;
+  settings: TenantSettings;
+  sub_merchant: SubMerchant;
+  template_configs: TemplateConfigItem[];
+  template_details: TemplateDetails;
+};

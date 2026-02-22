@@ -32,72 +32,72 @@ function StorefrontCartHydrator() {
 }
 
 export default function StorefrontLayout() {
-  const { tenantConfig, isLoading } = useTenant();
+  const { isLoading } = useTenant();
 
-  if (isLoading || !tenantConfig) {
+  if (isLoading) {
     return null;
   }
 
-  const primaryColor = tenantConfig.theme.colors.primary;
+  const primaryColor = '#000';
 
   return (
     <>
       <StorefrontCartHydrator />
       <Stack
         screenOptions={{
-        headerStyle: { backgroundColor: '#fff' },
-        headerTintColor: primaryColor,
-        headerTitleStyle: { fontWeight: '600' },
+          headerStyle: { backgroundColor: '#fff' },
+          headerTintColor: primaryColor,
+          headerTitleStyle: { fontWeight: '600' },
         }}
       >
-      <Stack.Screen
-        name="(tabs)"
-        options={{
-          headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name="categories"
-        options={{
-          ...stackOptionsFromConfig('categories'),
-        }}
-      />
-      <Stack.Screen
-        name="[id]"
-        options={{
-          ...stackOptionsFromConfig('[id]'),
-        }}
-      />
-      <Stack.Screen
-        name="cart"
-        options={{
-          headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name="checkout"
-        options={{
-          ...stackOptionsFromConfig('checkout'),
-        }}
-      />
-      <Stack.Screen
-        name="products"
-        options={{
-          ...stackOptionsFromConfig('products'),
-        }}
-      />
-      <Stack.Screen
-        name="terms"
-        options={{
-          ...stackOptionsFromConfig('terms'),
-        }}
-      />
-      <Stack.Screen
-        name="privacy"
-        options={{
-          ...stackOptionsFromConfig('privacy'),
-        }}
-      />
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="categories"
+          options={{
+            ...stackOptionsFromConfig('categories'),
+          }}
+        />
+        <Stack.Screen
+          name="[id]"
+          options={{
+            ...stackOptionsFromConfig('[id]'),
+          }}
+        />
+        <Stack.Screen
+          name="cart"
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="checkout"
+          options={{
+            ...stackOptionsFromConfig('checkout'),
+          }}
+        />
+        <Stack.Screen
+          name="products"
+          options={{
+            ...stackOptionsFromConfig('products'),
+          }}
+        />
+        <Stack.Screen
+          name="terms"
+          options={{
+            ...stackOptionsFromConfig('terms'),
+          }}
+        />
+        <Stack.Screen
+          name="privacy"
+          options={{
+            ...stackOptionsFromConfig('privacy'),
+          }}
+        />
       </Stack>
     </>
   );
