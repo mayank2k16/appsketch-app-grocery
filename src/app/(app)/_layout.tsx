@@ -26,10 +26,9 @@ export default function TabLayout() {
     }
   }, [hideSplash, status]);
 
-  // Redirect to tenant selector if no tenant is selected (e-commerce mode)
-  // This ensures the storefront is the default experience
+  // Redirect to splash if no tenant is configured (will fetch tenant and redirect)
   if (!currentTenant) {
-    return <Redirect href="/tenant-selector" />;
+    return <Redirect href="/splash" />;
   }
 
   if (isFirstTime) {

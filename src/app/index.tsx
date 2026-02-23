@@ -1,8 +1,8 @@
 import { Redirect } from 'expo-router';
 
 /**
- * Root index - always show splash first. Splash will then redirect to
- * login (if not authenticated) or tenant-selector -> home (if authenticated).
+ * Root index - always show splash first. Splash fetches tenant config
+ * and redirects to login (if not authenticated) or storefront (if authenticated).
  */
 export default function Index() {
   return <Redirect href="/splash" />;

@@ -1,29 +1,30 @@
 import { Tabs } from 'expo-router';
 import * as React from 'react';
 
-import { useTenant } from '@/lib/tenant';
 import {
   Heart as HeartIcon,
   Home as HomeIcon,
   Search as SearchIcon,
   User as UserIcon,
 } from '@/components/ui/icons';
+import { useTenant } from '@/lib/tenant';
 
 export default function TabsLayout() {
-  const { tenantConfig, isLoading } = useTenant();
+  const { isLoading } = useTenant();
 
-  if (isLoading || !tenantConfig) {
+  if (isLoading) {
     return null;
   }
 
-  const primaryColor = tenantConfig.theme.colors.primary;
+  const primaryColor = '#000';
+  const inactiveColor = '#888';
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: primaryColor,
-        tabBarInactiveTintColor: tenantConfig.theme.colors.textSecondary,
+        tabBarInactiveTintColor: inactiveColor,
       }}
     >
       <Tabs.Screen

@@ -38,7 +38,6 @@ export default function RootLayout() {
     <Providers>
       <Stack initialRouteName="splash">
         <Stack.Screen name="splash" options={{ headerShown: false }} />
-        <Stack.Screen name="tenant-selector" options={{ headerShown: false }} />
         <Stack.Screen name="storefront" options={{ headerShown: false }} />
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

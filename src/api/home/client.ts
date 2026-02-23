@@ -134,7 +134,7 @@ export async function fetchCatalog(): Promise<Catalog[]> {
     return delay(300, mockCategories);
   }
   const { data } = await client.get<CatalogApiResponse>(
-    'api/shop/featured_categories/?tenant_id=8341'
+    'api/shop/featured_categories/?tenant_id=8344'
   );
   return Array.isArray(data?.data) ? data.data : [];
 }
