@@ -12,7 +12,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { APIProvider } from '@/api';
-import { hydrateAuth, loadSelectedTheme } from '@/lib';
+import { hydrateAuth, loadSelectedTheme, useAppStartup } from '@/lib';
 import { TenantProvider } from '@/lib/tenant';
 import { useThemeConfig } from '@/lib/use-theme-config';
 
@@ -33,16 +33,23 @@ SplashScreen.setOptions({
   fade: true,
 });
 
+function RootLayoutContent() {
+  useAppStartup();
+  return (
+    <Stack initialRouteName="splash">
+      <Stack.Screen name="splash" options={{ headerShown: false }} />
+      <Stack.Screen name="storefront" options={{ headerShown: false }} />
+      <Stack.Screen name="(app)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   return (
     <Providers>
-      <Stack initialRouteName="splash">
-        <Stack.Screen name="splash" options={{ headerShown: false }} />
-        <Stack.Screen name="storefront" options={{ headerShown: false }} />
-        <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-      </Stack>
+      <RootLayoutContent />
     </Providers>
   );
 }

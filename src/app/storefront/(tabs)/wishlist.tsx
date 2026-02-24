@@ -22,6 +22,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { authenticatedClient } from '@/api/common/client';
+import { DrawerMenu } from '@/components/drawer-menu';
+import { StorefrontHeaderWrapper } from '@/components/storefront/StorefrontHeaderWrapper';
 import { useFocusEffect } from '@react-navigation/native';
 
 const { width } = Dimensions.get('window');
@@ -217,6 +219,7 @@ function Card3({ item, onPress, onRemove, removing }: {
 // ── Main ───────────────────────────────────────────────────────────────────────
 export default function WishlistScreen() {
   const router = useRouter();
+  const [drawerVisible, setDrawerVisible] = React.useState(false);
 
   const [allItems,    setAllItems]    = React.useState<WishItem[]>([]);
   const [loadingList, setLoadingList] = React.useState(true);
@@ -403,11 +406,13 @@ export default function WishlistScreen() {
   );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={st.screen}>
+    <StorefrontHeaderWrapper screenName="wishlist" onMenuPress={() => setDrawerVisible(true)}>
+      <DrawerMenu visible={drawerVisible} onClose={() => setDrawerVisible(false)} />
+      <KeyboardAvoidingView style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={st.screen}>
 
-        {/* ══ STATIC HEADER — TextInput never re-renders from list/search state ══ */}
+          {/* ══ STATIC HEADER — TextInput never re-renders from list/search state ══ */}
         <View style={st.header}>
           <View style={st.titleRow}>
             <Text style={st.title}>Wishlist</Text>
@@ -463,8 +468,9 @@ export default function WishlistScreen() {
           removeClippedSubviews={false}
         />
 
-      </View>
-    </KeyboardAvoidingView>
+        </View>
+      </KeyboardAvoidingView>
+    </StorefrontHeaderWrapper>
   );
 }
 
@@ -473,7 +479,7 @@ const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BG },
 
   header: {
-    paddingTop: Platform.OS === 'ios' ? 56 : 18,
+    paddingTop: 12,
     paddingHorizontal: H_PAD,
     paddingBottom: 12,
     backgroundColor: BG,
