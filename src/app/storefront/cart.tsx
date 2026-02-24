@@ -16,7 +16,8 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/ui';
-import { HomeHeader } from '@/components/home/home-header';
+import { DrawerMenu } from '@/components/drawer-menu';
+import { StorefrontHeaderWrapper } from '@/components/storefront/StorefrontHeaderWrapper';
 import { useCart } from '@/lib/store/cart-store';
 import { useTenant } from '@/lib/tenant';
 import { showMessage } from 'react-native-flash-message';
@@ -31,6 +32,7 @@ const DELIVERY_TYPE = 'EXPRESS_DELIVERY';
 
 export default function CartScreen() {
   const router = useRouter();
+  const [drawerVisible, setDrawerVisible] = useState(false);
   const { tenantConfig } = useTenant();
   const primaryColor = tenantConfig?.theme?.colors?.primary ?? '#111';
 
@@ -220,16 +222,16 @@ export default function CartScreen() {
   const hasItems = Array.isArray(cartItems) && cartItems.length > 0;
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" />
+    <StorefrontHeaderWrapper
+      screenName="cart"
+      onBackPress={() => router.back()}
+      onMenuPress={() => setDrawerVisible(true)}
+    >
+      <DrawerMenu visible={drawerVisible} onClose={() => setDrawerVisible(false)} />
+      <View style={styles.root}>
+        <StatusBar barStyle="dark-content" />
 
-      <HomeHeader
-        primaryColor={primaryColor}
-        showBackButton
-        onBackPress={() => router.back()}
-      />
-
-      {!hasItems ? (
+        {!hasItems ? (
         <View style={styles.emptyContainer}>
           <Ionicons name="cart-outline" size={80} color="#D1D5DB" />
           <Text style={styles.emptyTitle}>Your cart is empty</Text>
@@ -466,7 +468,8 @@ export default function CartScreen() {
           </View>
         </>
       )}
-    </View>
+      </View>
+    </StorefrontHeaderWrapper>
   );
 }
 
