@@ -16,7 +16,7 @@ export function HomeCategories({
   primaryColor = '#2563EB',
 }: HomeCategoriesProps) {
   const router = useRouter();
-  console.log(categories)
+
   if (!categories?.length) return null;
 
   return (
@@ -36,34 +36,46 @@ export function HomeCategories({
           </View>
         </Pressable>
       </View>
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4">
         {categories.map((cat) => (
           <Pressable
             key={cat.id}
-            onPress={() => router.push({
-              pathname: 'storefront/categories',
-              params: {
-                categoryId: cat.id,
-                categoryName: cat.name,
-              },
-            })}
+            onPress={() =>
+              router.push({
+                pathname: 'storefront/categories',
+                params: { categoryId: cat.id, categoryName: cat.name },
+              })
+            }
             className="mr-4"
-            style={{ width: 140 }}
+            style={{ width: 90 }}
           >
-            <View className="flex-row rounded-xl overflow-hidden bg-gray-100" style={{ height: 80 }}>
+            {/* Single image with green border */}
+            <View
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: 16,
+                borderWidth: 2.5,
+                borderColor: '#16A34A',
+                overflow: 'hidden',
+                alignSelf: 'center',
+              }}
+            >
               <Image
                 source={{ uri: cat.image }}
-                style={{ width: 70, height: 80 }}
-                contentFit="cover"
-              />
-              <Image
-                source={{ uri: cat.image }}
-                style={{ width: 70, height: 80 }}
+                style={{ width: '100%', height: '100%' }}
                 contentFit="cover"
               />
             </View>
-            <Text className="text-gray-900 font-medium mt-2">{cat.name}</Text>
-            <Text className="text-gray-500 text-sm">{5} items</Text>
+
+            <Text
+              className="text-gray-900 font-medium mt-2 text-center"
+              numberOfLines={1}
+            >
+              {cat.name}
+            </Text>
+            <Text className="text-gray-500 text-xs text-center">{5} items</Text>
           </Pressable>
         ))}
       </ScrollView>

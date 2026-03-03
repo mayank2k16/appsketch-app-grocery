@@ -12,8 +12,8 @@ import type {
   VerifyOtpResponse,
 } from './types';
 
-const AUTH_BASE_URL = 'https://appsketch.ai/app/f886b88c-6260-424d-a171-e1531fc66888/api';
-const AUTH_ORIGIN = 'https://appsketch.ai/app/f886b88c-6260-424d-a171-e1531fc66888';
+const AUTH_BASE_URL = 'https://appsketch.ai/app/93d160d2-e44d-4098-a91d-7150f78a9c55/api';
+const AUTH_ORIGIN = 'https://appsketch.ai/app/93d160d2-e44d-4098-a91d-7150f78a9c55';
 
 const authClient = axios.create({
   baseURL: AUTH_BASE_URL,

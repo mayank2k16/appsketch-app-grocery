@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useAuth } from '@/lib/auth';
 
 export const client = axios.create({
-  baseURL: 'https://appsketch.ai/app/f886b88c-6260-424d-a171-e1531fc66888',
+  baseURL: 'https://appsketch.ai/app/93d160d2-e44d-4098-a91d-7150f78a9c55',
   Accept: 'application/json',
   Origin: 'https://appsketch.ai',
   Referer: 'https://appsketch.ai/',
@@ -11,7 +11,7 @@ export const client = axios.create({
 
 
 export const authenticatedClient = axios.create({
-  baseURL: 'https://appsketch.ai/app/f886b88c-6260-424d-a171-e1531fc66888',
+  baseURL: 'https://appsketch.ai/app/93d160d2-e44d-4098-a91d-7150f78a9c55',
   Accept: 'application/json',
   Origin: 'https://appsketch.ai',
   Referer: 'https://appsketch.ai/',

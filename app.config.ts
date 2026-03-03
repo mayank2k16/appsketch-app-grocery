@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'appsketch-ai',
   version: Env.VERSION.toString(),
   orientation: 'portrait',
-  icon: './assets/logo.png',
+  icon: './assets/logo-grocery.png',
   userInterfaceStyle: 'automatic',
   newArchEnabled: true,
   updates: {
@@ -81,6 +81,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#ffffff',
         sounds: [],
       },
+    ],
+    [
+      "expo-video"
     ],
     [
       'expo-splash-screen',

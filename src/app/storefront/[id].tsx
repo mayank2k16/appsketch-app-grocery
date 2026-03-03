@@ -137,10 +137,41 @@ export default function ProductDetailScreen() {
 
   useEffect(() => { if (id) fetchProduct(); }, [id]);
 
+  // const fetchProduct = async () => {
+  //   try {
+  //     const res  = await authenticatedClient.get(`api/shop/get_product/${id}/`);
+  //     const data: Product = res.data.data;
+  //     setProduct(data);
+  //     fetchSimilar(data.id);
+  //   } catch (e) { console.error('Product fetch error', e); }
+  // };
+
   const fetchProduct = async () => {
     try {
-      const res  = await authenticatedClient.get(`api/shop/get_product/${id}/`);
-      const data: Product = res.data.data;
+      const res = await authenticatedClient.get(`api/shop/get_product/${id}/`);
+      const raw: Product = res.data.data;
+  
+      // Normalize all nullable numeric fields once, here
+      const data: Product = {
+        ...raw,
+        price: raw.price ?? 0,
+        market_price: raw.market_price ?? 0,
+        rating: raw.rating ?? '0',
+        sellable_inventory: {
+          quantity_remaining: raw.sellable_inventory?.quantity_remaining ?? 0,
+          address: raw.sellable_inventory?.address ?? '',
+        },
+        currency: raw.currency ?? { code: 'INR', symbol: '₹' },
+        attributes: {
+          features: raw.attributes?.features ?? [],
+          tags: raw.attributes?.tags ?? [],
+          feedback: raw.attributes?.feedback ?? { reviews: [], summary: null },
+          faqs: raw.attributes?.faqs ?? [],
+        },
+        images: raw.images ?? [],
+        categories: raw.categories ?? [],
+      };
+  
       setProduct(data);
       fetchSimilar(data.id);
     } catch (e) { console.error('Product fetch error', e); }
@@ -236,8 +267,9 @@ export default function ProductDetailScreen() {
   const inventory = product.sellable_inventory?.quantity_remaining ?? 0;
   const onlyFew   = inventory > 0 && inventory <= 10;
   const isLoading = loadingProductId === product.id;
-  const discount  = product.market_price > product.price
-    ? Math.round(((product.market_price - product.price) / product.market_price) * 100) : 0;
+  const discount = (product.market_price > 0 && product.market_price > product.price)
+  ? Math.round(((product.market_price - product.price) / product.market_price) * 100)
+  : 0;
   const reviews  = product.attributes?.feedback?.reviews?.filter(r => r.content) || [];
   const features = product.attributes?.features || [];
   const tags     = product.attributes?.tags || [];
@@ -541,8 +573,9 @@ export default function ProductDetailScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 4 }}
                 renderItem={({ item, index }) => {
-                  const sd = item.market_price > item.price
-                    ? Math.round(((item.market_price - item.price) / item.market_price) * 100) : 0;
+                  const sd = (item.market_price > 0 && item.market_price > item.price)
+                    ? Math.round(((item.market_price - item.price) / item.market_price) * 100)
+                    : 0;
                   return (
                     <Animated.View entering={FadeInDown.delay(index * 80)}>
                       <TouchableOpacity style={st.simCard} onPress={() => handleSimilarPress(item.id)} activeOpacity={0.88}>
@@ -561,9 +594,9 @@ export default function ProductDetailScreen() {
                             <Text style={st.simRatingTxt}>{parseFloat(item.rating || '0').toFixed(1)}</Text>
                           </View>
                           <View style={st.simPriceRow}>
-                            <Text style={st.simPrice}>{item.currency.symbol}{item.price.toFixed(0)}</Text>
+                          <Text style={st.simPrice}>{item.currency.symbol}{(item.price ?? 0).toFixed(0)}</Text>
                             {sd > 0 && (
-                              <Text style={st.simMrp}>{item.currency.symbol}{item.market_price.toFixed(0)}</Text>
+                              <Text style={st.simMrp}>{item.currency.symbol}{(item.market_price ?? 0).toFixed(0)}</Text>
                             )}
                           </View>
                           {item.categories?.[0] && (
@@ -592,7 +625,7 @@ export default function ProductDetailScreen() {
           <Text style={st.ctaLabel}>TOTAL</Text>
           <View style={st.ctaPriceRow}>
             <Text style={st.ctaPrice}>
-              {sym}{(product.price * (isInCart ? cartQty : quantity)).toFixed(2)}
+            {sym}{((product.price ?? 0) * (isInCart ? cartQty : quantity)).toFixed(2)}
             </Text>
             {discount > 0 && (
               <View style={st.ctaDiscBadge}>
@@ -602,7 +635,7 @@ export default function ProductDetailScreen() {
           </View>
           {discount > 0 && (
             <Text style={st.ctaMrp}>
-              MRP {sym}{(product.market_price * (isInCart ? cartQty : quantity)).toFixed(0)}
+              MRP {sym}{((product.market_price ?? 0) * (isInCart ? cartQty : quantity)).toFixed(0)}
             </Text>
           )}
         </View>

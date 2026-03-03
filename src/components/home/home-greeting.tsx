@@ -3,238 +3,171 @@ import {
   View,
   ImageBackground,
   Animated,
-  Easing,
   Pressable,
   Dimensions,
   StyleSheet,
-  ScrollView,
 } from 'react-native';
 import { Text } from '@/components/ui';
+import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
 
 const { width } = Dimensions.get('window');
 
 const SLIDES = [
-  {
-    id: '1',
-    image:
-      'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screenshot_2026-02-18_at_2.15.59AM.png',
-    title1: 'Elevate',
-    title2: 'Your Style',
-    subtitle: 'Discover statement pieces crafted for the modern wardrobe.',
-  },
-  {
-    id: '2',
-    image:
-      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80',
-    title1: 'Timeless',
-    title2: 'Essentials',
-    subtitle: 'Minimal silhouettes. Maximum impact.',
-  },
+  // Video FIRST
   {
     id: '3',
-    image:
-      'https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?auto=format&fit=crop&w=1200&q=80',
-    title1: 'Modern',
-    title2: 'Luxury',
-    subtitle: 'Designed for bold confidence and refined taste.',
+    type: 'video' as const,
+    source: 'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screen_Recording_2026-03-03_at_3.58.17PM_online-video-cutter.com.mp4',
+    title1: '100% Organic',
+    title2: 'Vegetables',
+    subtitle: 'At your door step',
   },
+  {
+    id: '1',
+    type: 'image' as const,
+    source: 'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Gemini_Generated_Image_2xpnzn2xpnzn2xpn.png',
+    title1: 'Groceries',
+    title2: 'In 30 minutes',
+    subtitle: 'Discover groceries for the modern kitchen.',
+  }
 ];
 
+const IMAGE_DURATION = 4000;
+
 export function HomeGreeting() {
-  const scrollRef = React.useRef<ScrollView>(null);
-  const scrollX = React.useRef(new Animated.Value(0)).current;
-  const [index, setIndex] = React.useState(0);
+  const scrollRef = React.useRef<Animated.ScrollView>(null);
+  const scrollX   = React.useRef(new Animated.Value(0)).current;
+  const videoRef  = React.useRef<Video>(null);
+  const timerRef  = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [index, setIndex]       = React.useState(0);
+  const [videoEnded, setVideoEnded] = React.useState(false);
 
-  // Auto Slide
+  const goTo = React.useCallback((nextIndex: number) => {
+    const target = nextIndex % SLIDES.length;
+    (scrollRef.current as any)?.scrollTo({ x: target * width, animated: true });
+    setIndex(target);
+  }, []);
+
   React.useEffect(() => {
-    const interval = setInterval(() => {
-      const nextIndex = (index + 1) % SLIDES.length;
-      scrollRef.current?.scrollTo({
-        x: nextIndex * width,
-        animated: true,
-      });
-      setIndex(nextIndex);
-    }, 4000);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const current = SLIDES[index];
+    if (current.type === 'video') {
+      setVideoEnded(false);
+      videoRef.current?.replayAsync().catch(() => {});
+    } else {
+      timerRef.current = setTimeout(() => goTo(index + 1), IMAGE_DURATION);
+    }
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [index, goTo]);
 
-    return () => clearInterval(interval);
-  }, [index]);
+  const onPlaybackStatusUpdate = React.useCallback(
+    (status: AVPlaybackStatus) => {
+      if (!status.isLoaded) return;
+      if (status.didJustFinish && !videoEnded) {
+        setVideoEnded(true);
+        goTo(1);
+      }
+    },
+    [videoEnded, goTo]
+  );
+
+  const renderSlide = (slide: typeof SLIDES[number], i: number) => {
+    const inputRange = [(i - 1) * width, i * width, (i + 1) * width];
+    const opacity  = scrollX.interpolate({ inputRange, outputRange: [0.6, 1, 0.6], extrapolate: 'clamp' });
+    const scale    = scrollX.interpolate({ inputRange, outputRange: [0.96, 1, 0.96], extrapolate: 'clamp' });
+    const translateY = scrollX.interpolate({ inputRange, outputRange: [16, 0, 16], extrapolate: 'clamp' });
+
+    const textContent = (
+      <Animated.View style={[styles.textBlock, { transform: [{ translateY }] }]}>
+        <View style={styles.tag}>
+          <Text className="text-white text-xs tracking-widest">NEW COLLECTION</Text>
+        </View>
+        <Text style={styles.title1}>{slide.title1}</Text>
+        <Text style={styles.title2}>{slide.title2}</Text>
+        <Text style={styles.subtitle}>{slide.subtitle}</Text>
+        <Pressable style={styles.cta}>
+          <Text style={styles.ctaTxt}>Shop Now →</Text>
+        </Pressable>
+      </Animated.View>
+    );
+
+    return (
+      <Animated.View key={slide.id} style={{ width, opacity, transform: [{ scale }] }}>
+        {slide.type === 'video' ? (
+          <View style={styles.mediaWrap}>
+            <Video
+              ref={videoRef}
+              source={{ uri: slide.source }}
+              style={StyleSheet.absoluteFill}
+              resizeMode={ResizeMode.COVER}
+              shouldPlay
+              isMuted
+              isLooping={false}
+              onPlaybackStatusUpdate={onPlaybackStatusUpdate}
+            />
+            {textContent}
+          </View>
+        ) : (
+          <ImageBackground source={{ uri: slide.source }} style={styles.mediaWrap} resizeMode="cover">
+            {textContent}
+          </ImageBackground>
+        )}
+      </Animated.View>
+    );
+  };
 
   return (
-    <View style={{ marginHorizontal: 6, marginTop: 6 }}>
-      <View
-        style={{
-          borderRadius: 24,
-          overflow: 'hidden',
-        }}
-      >
+    <View style={styles.root}>
+      <View style={styles.carousel}>
         <Animated.ScrollView
-          ref={scrollRef}
+          ref={scrollRef as any}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
           onScroll={Animated.event(
             [{ nativeEvent: { contentOffset: { x: scrollX } } }],
             { useNativeDriver: true }
           )}
-          scrollEventThrottle={16}
+          onMomentumScrollEnd={e => {
+            setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+          }}
         >
-          {SLIDES.map((slide, i) => {
-            const inputRange = [
-              (i - 1) * width,
-              i * width,
-              (i + 1) * width,
-            ];
-
-            const opacity = scrollX.interpolate({
-              inputRange,
-              outputRange: [0.5, 1, 0.5],
-              extrapolate: 'clamp',
-            });
-
-            const scale = scrollX.interpolate({
-              inputRange,
-              outputRange: [0.95, 1, 0.95],
-              extrapolate: 'clamp',
-            });
-
-            const translateY = scrollX.interpolate({
-              inputRange,
-              outputRange: [20, 0, 20],
-              extrapolate: 'clamp',
-            });
-
-            return (
-              <Animated.View
-                key={slide.id}
-                style={{
-                  width,
-                  opacity,
-                  transform: [{ scale }],
-                }}
-              >
-                <ImageBackground
-                  source={{ uri: slide.image }}
-                  style={{
-                    width: '100%',
-                    height: 380,
-                    justifyContent: 'flex-end',
-                  }}
-                  resizeMode="cover"
-                >
-                  {/* Dark Overlay */}
-                  <View
-                    style={{
-                      ...StyleSheet.absoluteFillObject,
-                      backgroundColor: 'rgba(0,0,0,0.45)',
-                    }}
-                  />
-
-                  <Animated.View
-                    style={{
-                      padding: 22,
-                      transform: [{ translateY }],
-                    }}
-                  >
-                    {/* Collection Tag */}
-                    <View
-                      style={{
-                        backgroundColor: 'rgba(255,255,255,0.15)',
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        borderRadius: 20,
-                        alignSelf: 'flex-start',
-                        marginBottom: 12,
-                      }}
-                    >
-                      <Text className="text-white text-xs tracking-widest">
-                        NEW COLLECTION
-                      </Text>
-                    </View>
-
-                    {/* Headline */}
-                    <Text
-                      style={{
-                        color: 'white',
-                        fontSize: 34,
-                        fontWeight: '700',
-                        lineHeight: 40,
-                      }}
-                    >
-                      {slide.title1}
-                    </Text>
-                    <Text
-                      style={{
-                        color: 'white',
-                        fontSize: 34,
-                        fontWeight: '700',
-                        lineHeight: 40,
-                      }}
-                    >
-                      {slide.title2}
-                    </Text>
-
-                    {/* Subtitle */}
-                    <Text
-                      style={{
-                        color: 'rgba(255,255,255,0.85)',
-                        marginTop: 12,
-                        fontSize: 15,
-                        lineHeight: 22,
-                      }}
-                    >
-                      {slide.subtitle}
-                    </Text>
-
-                    {/* CTA */}
-                    <Pressable
-                      style={{
-                        marginTop: 20,
-                        backgroundColor: 'white',
-                        paddingVertical: 12,
-                        paddingHorizontal: 24,
-                        borderRadius: 30,
-                        alignSelf: 'flex-start',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          color: '#111827',
-                          fontWeight: '600',
-                          fontSize: 14,
-                        }}
-                      >
-                        Shop Now →
-                      </Text>
-                    </Pressable>
-                  </Animated.View>
-                </ImageBackground>
-              </Animated.View>
-            );
-          })}
+          {SLIDES.map(renderSlide)}
         </Animated.ScrollView>
       </View>
 
-      {/* Dots Indicator */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          marginTop: 10,
-        }}
-      >
+      <View style={styles.dots}>
         {SLIDES.map((_, i) => (
           <View
             key={i}
-            style={{
-              width: i === index ? 18 : 6,
-              height: 6,
-              borderRadius: 3,
-              marginHorizontal: 4,
-              backgroundColor: i === index ? '#111' : '#ccc',
-            }}
+            style={[styles.dot, { width: i === index ? 18 : 6, backgroundColor: i === index ? '#111' : '#ccc' }]}
           />
         ))}
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root:      { marginHorizontal: 6, marginTop: 6 },
+  carousel:  { borderRadius: 24, overflow: 'hidden' },
+  mediaWrap: { width: '100%', height: 380, justifyContent: 'flex-end' },
+  textBlock: { padding: 22 },
+  tag: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: 20, alignSelf: 'flex-start', marginBottom: 12,
+  },
+  title1:   { color: '#fff', fontSize: 34, fontWeight: '700', lineHeight: 40 },
+  title2:   { color: '#fff', fontSize: 34, fontWeight: '700', lineHeight: 40 },
+  subtitle: { color: 'rgba(255,255,255,0.88)', marginTop: 12, fontSize: 15, lineHeight: 22 },
+  cta: {
+    marginTop: 20, backgroundColor: '#fff',
+    paddingVertical: 12, paddingHorizontal: 24,
+    borderRadius: 30, alignSelf: 'flex-start',
+  },
+  ctaTxt: { color: '#111827', fontWeight: '600', fontSize: 14 },
+  dots:   { flexDirection: 'row', justifyContent: 'center', marginTop: 10 },
+  dot:    { height: 6, borderRadius: 3, marginHorizontal: 4 },
+});

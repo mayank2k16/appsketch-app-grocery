@@ -23,12 +23,12 @@ import { FocusAwareStatusBar } from '@/components/ui';
 const { width, height } = Dimensions.get('window');
 
 const BRAND_NAME  = 'Flamingo';
-const BRAND_TAGLINE = 'Best Fashion Shopping App';
+const BRAND_TAGLINE = 'Modern Grocery App';
 
 const HERO_IMAGES = [
-  'https://femina.wwmindia.com/content/2020/apr/fashionsilde-011588243743.jpg',
-  'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
-  'https://www.fashiongonerogue.com/wp-content/uploads/2022/01/Imaan-Hammam-Black-Model-fashionstock.jpg',
+  'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screenshot_2026-03-03_at_3.56.21PM.png',
+  'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screenshot_2026-03-03_at_4.40.42PM.png',
+  'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screenshot_2026-03-03_at_4.00.21PM.png',
 ];
 
 type Step = 'contact' | 'name' | 'otp';
