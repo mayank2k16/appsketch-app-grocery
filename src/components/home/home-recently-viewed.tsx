@@ -1,153 +1,125 @@
 import { useRouter } from 'expo-router';
 import * as React from 'react';
-import { Pressable, View as RNView } from 'react-native';
+import { Pressable, View as RNView, StyleSheet } from 'react-native';
 
 import { Image, Text, View } from '@/components/ui';
 
-const PROMO_DATA = {
+const BANNERS = {
   featured: {
-    id: 'featured-1',
-    imageUrl: 'https://cdn.appsketch.ai/phurti-cloudfront/website_images/Gemini_Generated_Image_jf2lmjf2lmjf2lmj_1.png',
-    badge: 'SHOW\nNOW',
-    promoText: 'GET UP TO\n40% OFF',
-    path: '/storefront/sale',
+    imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600',
+    badge: 'SHOP\nNOW',
+    promoTitle: 'FRESH DEALS',
+    promoSub: 'Up to 40% off',
+    path: '/storefront/categories',
   },
   secondary: {
-    id: 'secondary-1',
-    imageUrl: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=400',
-    path: '/storefront/new-arrivals',
+    imageUrl: 'https://images.unsplash.com/photo-1546548970-71785318a17b?w=400',
+    label: 'Fresh Fruits',
+    path: '/storefront/categories',
   },
   tertiary: {
-    id: 'tertiary-1',
-    imageUrl: 'https://cdn.appsketch.ai/phurti-cloudfront/website_images/Gemini_Generated_Image_3pzwni3pzwni3pzw.png',
-    path: '/storefront/collections',
-    extraCount: 8,
+    imageUrl: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=400',
+    label: 'Daily Essentials',
+    extraText: '50+',
+    path: '/storefront/categories',
   },
 };
 
 export function HomeRecentlyViewed() {
   const router = useRouter();
-
-  const { featured, secondary, tertiary } = PROMO_DATA;
+  const { featured, secondary, tertiary } = BANNERS;
 
   return (
     <View className="mb-4 px-4">
-      <RNView style={{ flexDirection: 'row', gap: 9, height: 200, marginTop:7}}>
-        {/* Large featured tile */}
+      <RNView style={s.row}>
+
+        {/* ── Large featured tile ── */}
         <Pressable
           onPress={() => router.push(featured.path as never)}
-          style={{ flex: 1.6, borderRadius: 16, overflow: 'hidden' }}
+          style={s.featuredTile}
         >
-          <Image
-            source={{ uri: featured.imageUrl }}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-          {/* Dark gradient overlay */}
-          <RNView
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: '55%',
-              backgroundColor: 'rgba(0,0,0,0.38)',
-              justifyContent: 'flex-end',
-              paddingBottom: 10,
-              paddingLeft: 70,
-              paddingRight: 10,
-            }}
-          >
-            <Text
-              style={{
-                color: '#fff',
-                fontWeight: '700',
-                fontSize: 13,
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
-              }}
-            >
-              {featured.promoText}
-            </Text>
+          <Image source={{ uri: featured.imageUrl }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+
+          {/* Gradient overlay */}
+          <RNView style={s.overlay}>
+            <Text style={s.promoTitle}>{featured.promoTitle}</Text>
+            <Text style={s.promoSub}>{featured.promoSub}</Text>
           </RNView>
-          {/* "SHOW NOW" badge */}
-          <RNView
-            style={{
-              position: 'absolute',
-              bottom: 10,
-              left: 10,
-              backgroundColor: '#FF6B35',
-              borderRadius: 24,
-              width: 48,
-              height: 48,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Text
-              style={{
-                color: '#fff',
-                fontWeight: '800',
-                fontSize: 9,
-                textTransform: 'uppercase',
-                letterSpacing: 0.4,
-                textAlign: 'center',
-              }}
-            >
-              {featured.badge}
-            </Text>
+
+          {/* Round badge */}
+          <RNView style={s.badge}>
+            <Text style={s.badgeTxt}>{featured.badge}</Text>
           </RNView>
         </Pressable>
 
-        {/* Right column with two stacked tiles */}
-        <RNView style={{ flex: 1, gap: 6 }}>
-          {/* Secondary tile */}
+        {/* ── Right column ── */}
+        <RNView style={s.rightCol}>
+
+          {/* Fresh Fruits tile */}
           <Pressable
             onPress={() => router.push(secondary.path as never)}
-            style={{ flex: 1, borderRadius: 16, overflow: 'hidden' }}
+            style={s.smallTile}
           >
-            <Image
-              source={{ uri: secondary.imageUrl }}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-            />
-          </Pressable>
-
-          {/* Tertiary tile with extra count overlay */}
-          <Pressable
-            onPress={() => router.push(tertiary.path as never)}
-            style={{ flex: 1, borderRadius: 16, overflow: 'hidden' }}
-          >
-            <Image
-              source={{ uri: tertiary.imageUrl }}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-            />
-            <RNView
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: 'rgba(0,0,0,0.45)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color: '#fff',
-                  fontWeight: '800',
-                  fontSize: 22,
-                }}
-              >
-                {tertiary.extraCount}+
-              </Text>
+            <Image source={{ uri: secondary.imageUrl }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+            <RNView style={s.smallOverlay}>
+              <Text style={s.smallLabel}>{secondary.label}</Text>
             </RNView>
           </Pressable>
+
+          {/* Daily Essentials tile */}
+          <Pressable
+            onPress={() => router.push(tertiary.path as never)}
+            style={s.smallTile}
+          >
+            <Image source={{ uri: tertiary.imageUrl }} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+            <RNView style={s.darkOverlay}>
+              <Text style={s.extraCount}>{tertiary.extraText}</Text>
+              <Text style={s.extraLabel}>{tertiary.label}</Text>
+            </RNView>
+          </Pressable>
+
         </RNView>
       </RNView>
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 9, height: 210, marginTop: 8 },
+
+  featuredTile: { flex: 1.6, borderRadius: 18, overflow: 'hidden', position: 'relative' },
+  overlay: {
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: '50%',
+    backgroundColor: 'rgba(0,0,0,0.42)',
+    justifyContent: 'flex-end',
+    paddingBottom: 12, paddingLeft: 60, paddingRight: 10,
+  },
+  promoTitle: { color: '#fff', fontWeight: '800', fontSize: 14, letterSpacing: 0.6, textTransform: 'uppercase' },
+  promoSub:   { color: '#FDE68A', fontWeight: '600', fontSize: 11, marginTop: 1 },
+
+  badge: {
+    position: 'absolute', bottom: 12, left: 10,
+    backgroundColor: '#16A34A',
+    borderRadius: 28, width: 52, height: 52,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  badgeTxt: { color: '#fff', fontWeight: '800', fontSize: 9, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.4 },
+
+  rightCol: { flex: 1, gap: 8 },
+
+  smallTile: { flex: 1, borderRadius: 16, overflow: 'hidden', position: 'relative' },
+  smallOverlay: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: 'rgba(0,0,0,0.38)',
+    paddingVertical: 7, paddingHorizontal: 8,
+  },
+  smallLabel: { color: '#fff', fontWeight: '700', fontSize: 11 },
+
+  darkOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.48)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  extraCount: { color: '#fff', fontWeight: '900', fontSize: 26 },
+  extraLabel: { color: '#fff', fontWeight: '600', fontSize: 10, marginTop: 2, textAlign: 'center' },
+});

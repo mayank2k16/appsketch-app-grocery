@@ -4,7 +4,7 @@ import {
   Dimensions, ScrollView, Modal, TouchableOpacity,
   TouchableWithoutFeedback, StyleSheet, Animated, Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCategories } from '@/api/home/use-home';
 import { authenticatedClient } from '@/api/common/client';
 
@@ -409,6 +409,7 @@ function FilterSheet({ visible, filters, onChange, onApply, onClose, onReset }: 
 // ── Main screen ────────────────────────────────────────────────────────────────
 export default function CategoriesScreen() {
   const router = useRouter();
+  const { categoryId } = useLocalSearchParams<{ categoryId: string }>();
   const { data: categories = [], isLoading: catsLoading } = useCategories();
 
   const [selectedCat,    setSelectedCat]    = React.useState<Category|null>(null);
@@ -436,8 +437,15 @@ export default function CategoriesScreen() {
   ].reduce((a,b)=>a+b,0), [appliedFilters]);
 
   React.useEffect(() => {
-    if (categories.length && !selectedCat) setSelectedCat(categories[0]);
-  }, [categories]);
+    if (!categories.length) return;
+    if (selectedCat) return;
+    if (categoryId) {
+      const match = categories.find((c) => String(c.id) === String(categoryId));
+      setSelectedCat(match ?? categories[0]);
+    } else {
+      setSelectedCat(categories[0]);
+    }
+  }, [categories, categoryId]);
 
   // Only re-fetch when category changes (NOT when sort/filter changes — those are client-side)
   React.useEffect(() => {
