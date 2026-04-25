@@ -4,7 +4,7 @@
  * or when the real API fails (e.g. no backend).
  */
 
-import { client } from '../common/client';
+import { client, authenticatedClient } from '../common/client';
 import {
   mockAnnouncement,
   mockCategories,

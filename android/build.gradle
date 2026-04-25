@@ -20,7 +20,6 @@ def reactNativeAndroidDir = new File(
   "../android"
 )
 
-
 allprojects {
   repositories {
     maven {
@@ -31,11 +30,6 @@ allprojects {
     google()
     mavenCentral()
     maven { url 'https://www.jitpack.io' }
-  }
-  configurations.all {
-        resolutionStrategy {
-            force "androidx.browser:browser:1.8.0"
-        }
   }
 }
 

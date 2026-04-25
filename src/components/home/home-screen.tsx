@@ -37,7 +37,7 @@ import {
 import { Text }        from '@/components/ui';
 import { Footer }      from '@/components/footer';
 import { useTenant }   from '@/lib/tenant';
-import { useHomePage } from '@/api/home';
+import { useHomePage, useCategories } from '@/api/home';
 
 import { HomeHeader }         from './home-header';
 import { HomeGreeting }       from './home-greeting';
@@ -361,6 +361,9 @@ function Content({
   recentlyViewedData, newItemsRaw, newItemsData,
   orderCountsData, storiesData, mostPopularData, primaryColor,
 }: ContentProps) {
+  // Fetch categories directly so they're never gated out by safeData returning null
+  const { data: categories } = useCategories();
+
   return (
     <>
       <SectionGuard name="HomeGreeting">
@@ -373,11 +376,9 @@ function Content({
         </SectionGuard>
       )}
 
-      {categoriesData != null && (
-        <SectionGuard name="HomeCategories">
-          <HomeCategories categories={categoriesData} primaryColor={primaryColor} />
-        </SectionGuard>
-      )}
+      <SectionGuard name="HomeCategories">
+        <HomeCategories categories={categories ?? categoriesData} primaryColor={primaryColor} />
+      </SectionGuard>
 
       {recentlyViewedData != null && (
         <SectionGuard name="HomeRecentlyViewed">

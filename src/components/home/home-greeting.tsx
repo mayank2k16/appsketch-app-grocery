@@ -18,18 +18,22 @@ const SLIDES = [
     id: '3',
     type: 'video' as const,
     source: 'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Screen_Recording_2026-03-03_at_3.58.17PM_online-video-cutter.com.mp4',
-    title1: '100% Organic',
+    tag: 'FARM FRESH',
+    title1: 'Pure & Organic',
     title2: 'Vegetables',
-    subtitle: 'At your door step',
+    subtitle: 'Handpicked daily — straight from the farm to your doorstep.',
+    cta: 'Shop Veggies →',
   },
   {
     id: '1',
     type: 'image' as const,
     source: 'https://cdn.appsketch.ai/phurti-cloudfront/imagestore/Gemini_Generated_Image_2xpnzn2xpnzn2xpn.png',
-    title1: 'Groceries',
-    title2: 'In 30 minutes',
-    subtitle: 'Discover groceries for the modern kitchen.',
-  }
+    tag: 'DAILY ESSENTIALS',
+    title1: 'Fresh Groceries',
+    title2: 'In 30 Minutes',
+    subtitle: '5,000+ everyday essentials delivered fast — fruits, dairy, snacks & more.',
+    cta: 'Order Now →',
+  },
 ];
 
 const IMAGE_DURATION = 4000;
@@ -80,13 +84,13 @@ export function HomeGreeting() {
     const textContent = (
       <Animated.View style={[styles.textBlock, { transform: [{ translateY }] }]}>
         <View style={styles.tag}>
-          <Text className="text-white text-xs tracking-widest">NEW COLLECTION</Text>
+          <Text className="text-white text-xs tracking-widest">{slide.tag}</Text>
         </View>
         <Text style={styles.title1}>{slide.title1}</Text>
         <Text style={styles.title2}>{slide.title2}</Text>
         <Text style={styles.subtitle}>{slide.subtitle}</Text>
         <Pressable style={styles.cta}>
-          <Text style={styles.ctaTxt}>Shop Now →</Text>
+          <Text style={styles.ctaTxt}>{slide.cta}</Text>
         </Pressable>
       </Animated.View>
     );
